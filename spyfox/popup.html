@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>SpyFox</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="cabecera">
+    <img src="icons/icon48.png" alt="" width="36" height="36">
+    <div>
+      <h1>SpyFox</h1>
+      <p class="sub">Detector de correos falsos · ESPE</p>
+    </div>
+  </header>
+
+  <!-- Contadores -->
+  <section class="contadores" aria-label="Resumen">
+    <div class="contador">
+      <span class="num" id="cnt-analizados">0</span>
+      <span class="etq">Analizados</span>
+    </div>
+    <div class="contador alerta">
+      <span class="num" id="cnt-sospechosos">0</span>
+      <span class="etq">Sospechosos</span>
+    </div>
+    <div class="contador reportado">
+      <span class="num" id="cnt-reportados">0</span>
+      <span class="etq">Reportados</span>
+    </div>
+  </section>
+
+  <!-- Pestañas -->
+  <nav class="pestanas" role="tablist">
+    <button type="button" role="tab" id="tab-historial" aria-selected="true" aria-controls="panel-historial">Últimos analizados</button>
+    <button type="button" role="tab" id="tab-reportados" aria-selected="false" aria-controls="panel-reportados">Reportados</button>
+  </nav>
+
+  <section id="panel-historial" role="tabpanel" aria-labelledby="tab-historial">
+    <ul class="lista" id="lista-historial"></ul>
+    <p class="vacio" id="vacio-historial">Abre un correo en Gmail y aparecerá aquí.</p>
+    <button type="button" class="enlace" id="btn-limpiar">Borrar historial y contadores</button>
+  </section>
+
+  <section id="panel-reportados" role="tabpanel" aria-labelledby="tab-reportados" hidden>
+    <ul class="lista" id="lista-reportados"></ul>
+    <p class="vacio" id="vacio-reportados">Aún no has reportado remitentes.</p>
+  </section>
+
+  <footer class="pie">Todo se analiza en tu navegador. Ningún correo sale de tu equipo.</footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

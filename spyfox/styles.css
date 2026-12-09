@@ -1,0 +1,299 @@
+/*
+ * SpyFox · styles.css
+ * Estilos del aviso que se inserta dentro de Gmail.
+ *
+ * Idea de diseño: que parezca un aviso nativo de Gmail (como su
+ * "Ten cuidado con este mensaje"), no un elemento ajeno pegado encima.
+ * Por eso usa la tipografía y los tonos de Google, un borde fino
+ * completo y ningún ícono decorativo. El único elemento gráfico es el
+ * semáforo, que es la idea central de la extensión.
+ *
+ * Todas las clases empiezan con "spyfox-" para no chocar con Gmail.
+ */
+
+.spyfox-banner {
+  /* Valores por nivel (se sobrescriben abajo) */
+  --spyfox-fondo: #e6f4ea;
+  --spyfox-borde: #c4e7cf;
+  --spyfox-tinta: #0d652d;     /* título y detalles del nivel */
+  --spyfox-luz: #1e8e3e;       /* luz encendida del semáforo */
+  --spyfox-linea: rgba(13, 101, 45, 0.16);
+
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 4px 0 20px;
+  padding: 16px 20px 14px;
+  border: 1px solid var(--spyfox-borde);
+  border-radius: 8px;
+  background: var(--spyfox-fondo);
+  color: #1f1f1f;
+  font-family: "Google Sans Text", "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  direction: ltr;
+}
+
+.spyfox-banner *,
+.spyfox-banner *::before,
+.spyfox-banner *::after {
+  box-sizing: border-box;
+}
+
+.spyfox-banner.spyfox-amarillo {
+  --spyfox-fondo: #fef7e0;
+  --spyfox-borde: #f6e0a6;
+  --spyfox-tinta: #7a4a00;
+  --spyfox-luz: #f9ab00;
+  --spyfox-linea: rgba(122, 74, 0, 0.16);
+}
+
+.spyfox-banner.spyfox-rojo {
+  --spyfox-fondo: #fce8e6;
+  --spyfox-borde: #f6c6c1;
+  --spyfox-tinta: #a50e0e;
+  --spyfox-luz: #d93025;
+  --spyfox-linea: rgba(165, 14, 14, 0.14);
+}
+
+/* ---------- Cabecera ---------- */
+
+.spyfox-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Semáforo horizontal: tres luces, solo una encendida */
+.spyfox-semaforo {
+  flex: none;
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #3c4043;
+}
+
+.spyfox-luz {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5f6368;
+}
+
+.spyfox-luz-on {
+  background: var(--spyfox-luz);
+}
+
+.spyfox-titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+  color: var(--spyfox-tinta);
+}
+
+.spyfox-riesgo {
+  flex: none;
+  font-size: 13px;
+  color: var(--spyfox-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.spyfox-riesgo strong {
+  font-weight: 600;
+}
+
+/* ---------- Datos del remitente ---------- */
+
+.spyfox-datos {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: baseline;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--spyfox-linea);
+}
+
+.spyfox-datos dt {
+  margin: 0;
+  font-size: 13px;
+  color: var(--spyfox-tinta);
+}
+
+.spyfox-datos dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* La dirección real: el dato más importante del aviso */
+.spyfox-email {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+  color: #1f1f1f;
+}
+
+.spyfox-dominio-ext {
+  color: #a50e0e;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.spyfox-dominio-ok {
+  color: #0d652d;
+}
+
+.spyfox-nombre {
+  color: #3c4043;
+}
+
+/* ---------- Razones ---------- */
+
+.spyfox-senales {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--spyfox-linea);
+}
+
+.spyfox-subtitulo {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #1f1f1f;
+}
+
+.spyfox-razones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spyfox-razones li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 0;
+  padding: 6px 0;
+}
+
+.spyfox-razones li + li {
+  border-top: 1px solid var(--spyfox-linea);
+}
+
+.spyfox-razon {
+  flex: 1;
+  min-width: 0;
+  color: #3c4043;
+}
+
+.spyfox-pts {
+  flex: none;
+  min-width: 3ch;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--spyfox-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.spyfox-sin-alertas {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--spyfox-linea);
+  color: #3c4043;
+}
+
+/* ---------- Pie: acciones ---------- */
+
+.spyfox-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 4px;
+  margin-top: 14px;
+}
+
+/* Botones de texto, como los de Gmail */
+.spyfox-boton {
+  margin: 0;
+  padding: 0 12px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
+  font-family: "Google Sans", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 30px;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.spyfox-boton-reportar {
+  border-color: var(--spyfox-borde);
+  background: #fff;
+  color: #a50e0e;
+}
+
+.spyfox-boton-reportar:hover:not(:disabled) {
+  background: #fff5f4;
+}
+
+.spyfox-boton-ocultar {
+  color: #3c4043;
+}
+
+.spyfox-boton-ocultar:hover {
+  background: var(--spyfox-linea);
+}
+
+.spyfox-boton:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: var(--spyfox-tinta);
+  cursor: default;
+}
+
+.spyfox-boton:focus-visible {
+  outline: 2px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.spyfox-aviso {
+  font-size: 13px;
+  color: var(--spyfox-tinta);
+}
+
+.spyfox-aviso:empty {
+  display: none;
+}
+
+.spyfox-firma {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--spyfox-tinta);
+}
+
+/* Correos verdes: aviso más discreto, porque son la mayoría */
+.spyfox-banner.spyfox-verde {
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+
+.spyfox-banner.spyfox-verde .spyfox-titulo {
+  font-size: 16px;
+}
+
+/* Pantallas angostas (panel de lectura dividido) */
+@media (max-width: 560px) {
+  .spyfox-datos { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .spyfox-datos dd + dt { margin-top: 6px; }
+  .spyfox-firma { margin-left: 0; flex-basis: 100%; }
+}

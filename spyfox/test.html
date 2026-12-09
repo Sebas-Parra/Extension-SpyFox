@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpyFox · Pruebas del analizador</title>
+  <style>
+    body { margin: 0; padding: 24px; font-family: "Segoe UI", Roboto, Arial, sans-serif; font-size: 14px; color: #1f2328; background: #f6f7f9; }
+    h1 { margin: 0 0 4px; }
+    .sub { margin: 0 0 20px; color: #5f6368; }
+    .resumen { display: inline-block; margin-bottom: 20px; padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+    .resumen.ok { background: #e6f4ea; color: #1e7e34; }
+    .resumen.mal { background: #fdecea; color: #c62828; }
+    .caso { max-width: 900px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #e0e0e0; border-left: 6px solid #9e9e9e; border-radius: 10px; background: #fff; }
+    .caso.verde { border-left-color: #2e7d32; }
+    .caso.amarillo { border-left-color: #b26a00; }
+    .caso.rojo { border-left-color: #c62828; }
+    .fila { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+    .titulo { font-size: 16px; font-weight: 700; flex: 1; }
+    .chip { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #fff; }
+    .chip.verde { background: #2e7d32; } .chip.amarillo { background: #b26a00; } .chip.rojo { background: #c62828; }
+    .estado.ok { color: #1e7e34; font-weight: 700; } .estado.mal { color: #c62828; font-weight: 700; }
+    .meta { margin: 6px 0; color: #5f6368; font-family: Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; }
+    ul { margin: 6px 0 0; padding-left: 20px; }
+    li { margin-bottom: 3px; }
+    .pts { font-weight: 700; }
+    form { max-width: 900px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; border: 1px solid #e0e0e0; border-radius: 10px; background: #fff; }
+    label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+    input, textarea { font: inherit; padding: 6px 8px; border: 1px solid #c4c7c5; border-radius: 6px; }
+    .ancho { grid-column: 1 / -1; }
+    button { justify-self: start; padding: 8px 18px; border: none; border-radius: 18px; background: #e8590c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    h2 { margin-top: 32px; }
+  </style>
+</head>
+<body>
+  <h1>SpyFox · Pruebas del analizador</h1>
+  <p class="sub">Esta página carga <code>analyzer.js</code> y ejecuta <code>analyzeEmail()</code> con casos de ejemplo. No usa Gmail ni internet.</p>
+  <div id="resumen" class="resumen"></div>
+  <div id="casos"></div>
+
+  <h2>Prueba tu propio correo</h2>
+  <form id="formulario">
+    <label>Nombre visible<input id="f-nombre" value="Secretaría ESPE"></label>
+    <label>Dirección real<input id="f-email" value="secretaria.espe@hotmail.com"></label>
+    <label class="ancho">Asunto<input id="f-asunto" value="Matrícula bloqueada"></label>
+    <label class="ancho">Cuerpo<textarea id="f-cuerpo" rows="3">Tu matrícula será bloqueada hoy mismo. Envía el comprobante de depósito.</textarea></label>
+    <label>Texto visible del enlace<input id="f-texto" value="www.espe.edu.ec/matricula"></label>
+    <label>Destino real del enlace (href)<input id="f-href" value="https://bit.ly/3xYz"></label>
+    <button type="submit">Analizar</button>
+  </form>
+  <div id="propio" style="margin-top:14px"></div>
+
+  <script src="analyzer.js"></script>
+  <script>
+    'use strict';
+
+    // ===== Casos de prueba =====
+    // "esperado" es el nivel que DEBE dar el analizador.
+    const CASOS = [
+      {
+        titulo: '1. Caso real: "Área de Sistemas" con página clonada',
+        esperado: 'rojo',
+        datos: {
+          nombre: 'Área de Sistemas ESPE',
+          email: 'sistemas.espe@outlook.com',
+          asunto: 'Actualización obligatoria de datos',
+          cuerpo: 'Estimado usuario: su cuenta institucional será suspendida en 24 horas. ' +
+                  'Ingrese inmediatamente al portal y confirme su usuario y contraseña.',
+          enlaces: [{ texto: 'https://miespe.espe.edu.ec/actualizar', href: 'https://espe-edu.com/login' }]
+        }
+      },
+      {
+        titulo: '2. Caso real: docente falso desde @gmail.com pide $15 y cédula',
+        esperado: 'rojo',
+        datos: {
+          nombre: 'Ing. Carlos Pérez',
+          email: 'perez.docente@gmail.com',
+          asunto: 'Material del curso - URGENTE',
+          cuerpo: 'Estimados estudiantes, deben realizar el pago de $15 por transferencia ' +
+                  'y enviar una foto de su cédula hasta las 6 pm de hoy.',
+          enlaces: []
+        }
+      },
+      {
+        titulo: '3. Enlace engañoso: muestra espe.edu.ec pero lleva a una IP',
+        esperado: 'amarillo',
+        datos: {
+          nombre: 'Biblioteca Virtual',
+          email: 'avisos@biblio-renovaciones.com',
+          asunto: 'Renueva tus libros',
+          cuerpo: 'Tienes libros por renovar. Hazlo desde el siguiente enlace.',
+          enlaces: [{ texto: 'www.espe.edu.ec/biblioteca', href: 'http://190.12.45.8/renovar' }]
+        }
+      },
+      {
+        titulo: '4. Dominio parecido: esp3.edu.ec (un 3 en lugar de la e)',
+        esperado: 'rojo',
+        datos: {
+          nombre: 'Bienestar Estudiantil',
+          email: 'becas@esp3.edu.ec',
+          asunto: 'Convocatoria de becas 2027',
+          cuerpo: 'Postula a la beca socioeconómica llenando el formulario adjunto.',
+          enlaces: []
+        }
+      },
+      {
+        titulo: '5. Correo normal de un compañero @espe.edu.ec',
+        esperado: 'verde',
+        datos: {
+          nombre: 'María López',
+          email: 'mlopez7@espe.edu.ec',
+          asunto: 'Avance del proyecto de Design Thinking',
+          cuerpo: 'Hola, te comparto el documento con las entrevistas. Revisemos el jueves en la biblioteca.',
+          enlaces: [{ texto: 'Documento de entrevistas', href: 'https://docs.google.com/document/d/abc123/edit' }]
+        }
+      },
+      {
+        titulo: '6. Servicio externo legítimo (Coursera)',
+        esperado: 'verde',
+        datos: {
+          nombre: 'Coursera',
+          email: 'no-reply@m.learn.coursera.org',
+          asunto: 'Tu curso empieza esta semana',
+          cuerpo: 'Ya puedes empezar la primera lección de tu curso de Python.',
+          enlaces: [
+            { texto: 'Ir al curso', href: 'https://www.coursera.org/learn/python' },
+            { texto: 'coursera.org', href: 'https://www.coursera.org/' }
+          ]
+        }
+      },
+      {
+        titulo: '7. Acortador: "Secretaría Académica" desde @gmail.com con bit.ly',
+        esperado: 'rojo',
+        datos: {
+          nombre: 'Secretaría Académica',
+          email: 'secretaria.academica.ec@gmail.com',
+          asunto: 'Revisa tus calificaciones',
+          cuerpo: 'Ya están publicadas tus notas del parcial.',
+          enlaces: [{ texto: 'bit.ly/notas-espe', href: 'https://bit.ly/notas-espe' }]
+        }
+      },
+      {
+        titulo: '8. Remitente reportado antes por el usuario',
+        esperado: 'amarillo',
+        datos: {
+          nombre: 'Juan Promos',
+          email: 'juan.promos@hotmail.com',
+          asunto: 'Hola',
+          cuerpo: 'Mira esta oferta.',
+          enlaces: [],
+          reportados: ['juan.promos@hotmail.com']
+        }
+      },
+      {
+        titulo: '9. Cuenta oficial comprometida: @espe.edu.ec pidiendo la contraseña',
+        esperado: 'amarillo',
+        datos: {
+          nombre: 'Ana Torres',
+          email: 'atorres@espe.edu.ec',
+          asunto: 'Último aviso',
+          cuerpo: 'Tu correo será bloqueado. Respóndeme con tu contraseña para mantenerlo activo.',
+          enlaces: []
+        }
+      }
+    ];
+
+    // ===== Pintar resultados =====
+
+    function el(etiqueta, clase, texto) {
+      const n = document.createElement(etiqueta);
+      if (clase) n.className = clase;
+      if (texto !== undefined) n.textContent = texto;
+      return n;
+    }
+
+    function tarjeta(titulo, datos, resultado, esperado) {
+      const caja = el('div', 'caso ' + resultado.level);
+      const fila = el('div', 'fila');
+      fila.appendChild(el('span', 'titulo', titulo));
+      fila.appendChild(el('span', 'chip ' + resultado.level, resultado.level.toUpperCase() + ' · ' + resultado.score + ' pts'));
+      if (esperado) {
+        const ok = esperado === resultado.level;
+        fila.appendChild(el('span', 'estado ' + (ok ? 'ok' : 'mal'),
+          ok ? 'Correcto' : 'Se esperaba ' + esperado));
+      }
+      caja.appendChild(fila);
+      caja.appendChild(el('div', 'meta',
+        'De: ' + datos.nombre + ' <' + datos.email + '>\nAsunto: ' + datos.asunto));
+      const ul = el('ul');
+      if (!resultado.reasons.length) ul.appendChild(el('li', '', 'Sin señales de alerta.'));
+      resultado.reasons.forEach(function (r) {
+        const li = el('li');
+        li.appendChild(el('span', 'pts', '+' + r.puntos + ' '));
+        li.appendChild(document.createTextNode(r.texto));
+        ul.appendChild(li);
+      });
+      caja.appendChild(ul);
+      return caja;
+    }
+
+    let aprobados = 0;
+    const contenedor = document.getElementById('casos');
+    CASOS.forEach(function (c) {
+      const r = analyzeEmail(c.datos);
+      if (r.level === c.esperado) aprobados++;
+      contenedor.appendChild(tarjeta(c.titulo, c.datos, r, c.esperado));
+      console.log(c.titulo, '→', r.level, r.score);
+    });
+    const resumen = document.getElementById('resumen');
+    resumen.textContent = aprobados + ' de ' + CASOS.length + ' casos correctos';
+    resumen.className = 'resumen ' + (aprobados === CASOS.length ? 'ok' : 'mal');
+    resumen.dataset.aprobados = aprobados;
+    resumen.dataset.total = CASOS.length;
+
+    // ===== Formulario libre =====
+    document.getElementById('formulario').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const v = function (id) { return document.getElementById(id).value; };
+      const datos = {
+        nombre: v('f-nombre'), email: v('f-email'), asunto: v('f-asunto'), cuerpo: v('f-cuerpo'),
+        enlaces: v('f-href') ? [{ texto: v('f-texto'), href: v('f-href') }] : []
+      };
+      const salida = document.getElementById('propio');
+      salida.replaceChildren(tarjeta('Tu correo', datos, analyzeEmail(datos)));
+    });
+  </script>
+</body>
+</html>

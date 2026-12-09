@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "SpyFox - Detector de correos falsos",
+  "short_name": "SpyFox",
+  "version": "1.0.0",
+  "description": "Semáforo en Gmail que avisa si un correo puede ser falso o suplantar a la ESPE. Todo se analiza localmente.",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "SpyFox",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["analyzer.js", "content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
