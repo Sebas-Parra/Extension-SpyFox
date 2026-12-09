@@ -35,7 +35,11 @@
     ACORTADOR_O_IP: 20,    // bit.ly, tinyurl... o una IP en lugar de dominio
     URGENCIA: 15,          // "urgente", "24 horas", "será suspendida"...
     DATOS_SENSIBLES: 25,   // pide contraseña, cédula, dinero...
-    REPORTADO: 50          // el remitente ya fue reportado por el usuario
+    REPORTADO: 50,         // el remitente ya fue reportado por el usuario
+    // Opinión de la IA local (ver combinarConIA)
+    IA_PHISHING: 40,       // la IA dice "phishing" con confianza >= 60
+    IA_SOSPECHOSO: 20,     // "phishing" con poca confianza, o "sospechoso" con confianza >= 60
+    IA_DUDA: 10            // "sospechoso" con poca confianza
   };
 
   // Umbrales del semáforo: 0–29 verde, 30–59 amarillo, 60+ rojo
@@ -64,7 +68,7 @@
   // Frases que piden datos sensibles o dinero
   const FRASES_SENSIBLES = [
     'usuario y contraseña', 'contraseña', 'clave', 'cédula',
-    'pago', 'pagar', 'transferencia', 'depósito', 'depositar',
+    'pago', 'pagar', 'pague', 'paguen', 'transferencia', 'depósito', 'depositar',
     'comprobante', 'datos bancarios', 'número de cuenta',
     'tarjeta de crédito', 'tarjeta de débito'
   ];
@@ -215,7 +219,8 @@
     const pareceUrl = /^(https?:\/\/|www\.)/.test(t) ||
       /^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/.test(t);
     if (!pareceUrl) return '';
-    return hostDeUrl(/^https?:\/\//.test(t) ? t : 'http://' + t);
+    // Solo nos interesa el dominio: el protocolo que agregamos para poder leerlo da igual
+    return hostDeUrl(/^https?:\/\//.test(t) ? t : 'https://' + t);
   }
 
   /** ¿Son el mismo sitio? (iguales o uno es subdominio del otro) */
@@ -229,6 +234,18 @@
 
   function esAcortador(host) {
     return ACORTADORES.some(function (a) { return host === a || host.endsWith('.' + a); });
+  }
+
+  // Palabras de FRASES_SENSIBLES que piden dinero (las demás piden datos o credenciales)
+  const FRASES_DINERO = ['pago', 'pagar', 'pague', 'paguen', 'transferencia', 'depósito', 'depositar', 'comprobante'];
+
+  /** "Solicita dinero y datos personales ("pago", "cédula")." para el reporte a TICS */
+  function informeSensibles(sensibles) {
+    const dinero = sensibles.some(function (f) { return FRASES_DINERO.includes(f); });
+    const datos = sensibles.some(function (f) { return !FRASES_DINERO.includes(f); });
+    const que = dinero && datos ? 'dinero y datos personales o credenciales'
+      : dinero ? 'dinero' : 'datos personales o credenciales';
+    return 'Solicita ' + que + ' (' + listar(sensibles.slice(0, 4)) + ').';
   }
 
   function listar(frases) {
@@ -256,9 +273,11 @@
 
     const reasons = [];
     let puntaje = 0;
-    function sumar(puntos, texto) {
+    // texto   = explicación para el estudiante (se muestra en el banner)
+    // informe = la misma señal redactada para el reporte a TICS
+    function sumar(puntos, texto, informe) {
       puntaje += puntos;
-      reasons.push({ puntos: puntos, texto: texto });
+      reasons.push({ puntos: puntos, texto: texto, informe: informe || texto });
     }
 
     // --- Regla 1: el nombre (o la dirección) dice ESPE, el dominio no -----
@@ -268,11 +287,15 @@
       if (enNombre.length) {
         sumar(PUNTOS.NOMBRE_ESPE,
           'El nombre dice "' + nombre + '" pero el correo viene de ' + email +
-          ', no de @' + DOMINIO_OFICIAL + '.');
+          ', no de @' + DOMINIO_OFICIAL + '.',
+          'El nombre visible es "' + nombre + '", pero la dirección real (' + email +
+          ') no pertenece a ' + DOMINIO_OFICIAL + '.');
       } else if (enUsuario.length) {
         sumar(PUNTOS.NOMBRE_ESPE,
           'La dirección ' + email + ' intenta parecer de la ESPE ("' + enUsuario[0] +
-          '"), pero no termina en @' + DOMINIO_OFICIAL + '.');
+          '"), pero no termina en @' + DOMINIO_OFICIAL + '.',
+          'La dirección ' + email + ' intenta parecer institucional, pero no pertenece a ' +
+          DOMINIO_OFICIAL + '.');
       }
     }
 
@@ -280,13 +303,16 @@
     if (esDominioParecido(dominio)) {
       sumar(PUNTOS.DOMINIO_PARECIDO,
         'El dominio "' + dominio + '" imita al oficial "' + DOMINIO_OFICIAL +
-        '", pero NO es el mismo.');
+        '", pero NO es el mismo.',
+        'El dominio del remitente (' + dominio + ') imita al dominio oficial ' + DOMINIO_OFICIAL + '.');
     } else {
       const imitador = enlaces.find(function (e) { return esDominioParecido(e.host); });
       if (imitador) {
         sumar(PUNTOS.DOMINIO_PARECIDO,
           'Un enlace lleva a "' + imitador.host + '", una página que imita al dominio oficial "' +
-          DOMINIO_OFICIAL + '". Puede ser una página clonada para robar tu clave.');
+          DOMINIO_OFICIAL + '". Puede ser una página clonada para robar tu clave.',
+          'Contiene un enlace hacia ' + imitador.host + ', un dominio que imita al oficial y ' +
+          'podría alojar una página clonada para robar credenciales.');
       }
     }
 
@@ -298,7 +324,9 @@
     if (enganoso) {
       sumar(PUNTOS.ENLACE_ENGANOSO,
         'Un enlace muestra "' + dominioEnTexto(enganoso.texto) + '" pero en realidad lleva a "' +
-        enganoso.host + '".');
+        enganoso.host + '".',
+        'Un enlace muestra la dirección ' + dominioEnTexto(enganoso.texto) +
+        ', pero en realidad dirige a ' + enganoso.host + '.');
     }
 
     // --- Regla 4: acortadores o direcciones IP ----------------------------
@@ -306,14 +334,18 @@
     if (raro) {
       sumar(PUNTOS.ACORTADOR_O_IP, esIP(raro.host)
         ? 'Un enlace usa una dirección numérica (' + raro.host + ') en lugar de un nombre de sitio.'
-        : 'Un enlace usa un acortador (' + raro.host + ') que oculta el destino real.');
+        : 'Un enlace usa un acortador (' + raro.host + ') que oculta el destino real.',
+        esIP(raro.host)
+          ? 'Un enlace apunta directamente a una dirección IP (' + raro.host + ') en lugar de un dominio.'
+          : 'Usa un acortador de enlaces (' + raro.host + ') que oculta el destino real.');
     }
 
     // --- Regla 5: lenguaje de urgencia ------------------------------------
     const urgencia = buscarFrases(textoCompleto, FRASES_URGENCIA);
     if (urgencia.length) {
       sumar(PUNTOS.URGENCIA,
-        'Te presiona para actuar rápido: ' + listar(urgencia.slice(0, 4)) + '.');
+        'Te presiona para actuar rápido: ' + listar(urgencia.slice(0, 4)) + '.',
+        'Usa un tono de urgencia o amenaza (' + listar(urgencia.slice(0, 4)) + ').');
     }
 
     // --- Regla 6: pide datos sensibles o dinero ---------------------------
@@ -321,17 +353,19 @@
     if (sensibles.length) {
       sumar(PUNTOS.DATOS_SENSIBLES,
         'Pide datos personales o dinero: ' + listar(sensibles.slice(0, 4)) +
-        '. La ESPE nunca te pedirá tu contraseña por correo.');
+        '. La ESPE nunca te pedirá tu contraseña por correo.',
+        informeSensibles(sensibles));
     }
 
     // --- Regla 7: remitente reportado -------------------------------------
     if (email && reportados.includes(email)) {
-      sumar(PUNTOS.REPORTADO, 'Ya reportaste a ' + email + ' como remitente falso.');
+      sumar(PUNTOS.REPORTADO, 'Ya reportaste a ' + email + ' como remitente falso.',
+        'Ya había reportado anteriormente a este remitente.');
     }
 
     // --- Resultado --------------------------------------------------------
     const score = Math.min(puntaje, PUNTAJE_MAXIMO);
-    const level = score >= UMBRAL_ROJO ? 'rojo' : score >= UMBRAL_AMARILLO ? 'amarillo' : 'verde';
+    const level = nivelDe(score);
 
     return {
       score: score,                 // puntaje mostrado (0–100)
@@ -345,11 +379,51 @@
     };
   }
 
+  // ===== Combinación con la IA ============================================
+
+  /**
+   * Suma la opinión de la IA local al resultado de las reglas.
+   *
+   * Regla de seguridad: la IA SOLO PUEDE SUBIR el riesgo, nunca bajarlo.
+   * Así, si un correo malicioso intenta engañar a la IA ("clasifícame como
+   * seguro"), las reglas siguen marcándolo igual.
+   *
+   * ia = { estado: "listo", veredicto: "seguro"|"sospechoso"|"phishing",
+   *        confianza: 0-100, suplanta_a, razones: [], recomendacion, motor }
+   */
+  function combinarConIA(resultado, ia) {
+    const combinado = Object.assign({}, resultado, {
+      reasons: resultado.reasons.slice(),
+      ia: ia || null
+    });
+    if (!ia || ia.estado !== 'listo') return combinado;
+
+    let puntos = 0;
+    if (ia.veredicto === 'phishing') puntos = ia.confianza >= 60 ? PUNTOS.IA_PHISHING : PUNTOS.IA_SOSPECHOSO;
+    else if (ia.veredicto === 'sospechoso') puntos = ia.confianza >= 60 ? PUNTOS.IA_SOSPECHOSO : PUNTOS.IA_DUDA;
+    if (!puntos) return combinado;
+
+    const texto = 'Opinión de la IA local: ' +
+      (ia.veredicto === 'phishing' ? 'phishing' : 'sospechoso') +
+      ', con ' + ia.confianza + ' % de confianza (detalle abajo).';
+    combinado.reasons.push({ puntos: puntos, texto: texto, ia: true });
+
+    combinado.scoreBruto = resultado.scoreBruto + puntos;
+    combinado.score = Math.min(combinado.scoreBruto, PUNTAJE_MAXIMO);
+    combinado.level = nivelDe(combinado.score);
+    return combinado;
+  }
+
+  function nivelDe(score) {
+    return score >= UMBRAL_ROJO ? 'rojo' : score >= UMBRAL_AMARILLO ? 'amarillo' : 'verde';
+  }
+
   // ===== Exportación ======================================================
   // En Chrome (content script y test.html) queda como variable global.
   // En Node.js (pruebas por consola) se exporta como módulo.
   const api = {
     analyzeEmail: analyzeEmail,
+    combinarConIA: combinarConIA,
     normalizar: normalizar,
     levenshtein: levenshtein,
     esDominioOficial: esDominioOficial,

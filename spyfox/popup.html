@@ -32,8 +32,9 @@
 
   <!-- Pestañas -->
   <nav class="pestanas" role="tablist">
-    <button type="button" role="tab" id="tab-historial" aria-selected="true" aria-controls="panel-historial">Últimos analizados</button>
+    <button type="button" role="tab" id="tab-historial" aria-selected="true" aria-controls="panel-historial">Historial</button>
     <button type="button" role="tab" id="tab-reportados" aria-selected="false" aria-controls="panel-reportados">Reportados</button>
+    <button type="button" role="tab" id="tab-ia" aria-selected="false" aria-controls="panel-ia">Ajustes</button>
   </nav>
 
   <section id="panel-historial" role="tabpanel" aria-labelledby="tab-historial">
@@ -47,7 +48,38 @@
     <p class="vacio" id="vacio-reportados">Aún no has reportado remitentes.</p>
   </section>
 
-  <footer class="pie">Todo se analiza en tu navegador. Ningún correo sale de tu equipo.</footer>
+  <section id="panel-ia" role="tabpanel" aria-labelledby="tab-ia" hidden>
+    <h2 class="seccion">Reportes a TICS</h2>
+    <label class="interruptor">
+      <input type="checkbox" id="tics-activo">
+      <span>Al pulsar "Reportar como falso", preparar un correo para TICS</span>
+    </label>
+    <form class="modelo" id="form-tics">
+      <label for="tics-correo">Correo de TICS</label>
+      <div class="fila">
+        <input id="tics-correo" type="email" spellcheck="false" autocomplete="off" placeholder="dirección oficial de TICS">
+        <button type="submit">Guardar</button>
+      </div>
+      <p class="ayuda" id="tics-aviso">El correo se abre ya escrito en una pestaña nueva; tú lo revisas y pulsas Enviar.</p>
+    </form>
+
+    <h2 class="seccion">Inteligencia artificial</h2>
+    <p class="estado-ia" id="estado-ia">Comprobando…</p>
+    <label class="interruptor">
+      <input type="checkbox" id="ia-activa">
+      <span>Revisar cada correo automáticamente con IA local</span>
+    </label>
+    <form class="modelo" id="form-modelo">
+      <label for="ia-modelo">Modelo de Ollama</label>
+      <div class="fila">
+        <input id="ia-modelo" type="text" spellcheck="false" autocomplete="off" placeholder="qwen2.5:3b">
+        <button type="submit">Guardar</button>
+      </div>
+    </form>
+    <p class="ayuda">Si tu equipo lo permite se usa la IA integrada de Chrome; si no, Ollama en esta computadora. En ambos casos el correo no sale de tu equipo.</p>
+  </section>
+
+  <footer class="pie">El análisis (reglas e IA) se hace en tu equipo. Solo sale lo que tú decidas enviar a TICS.</footer>
 
   <script src="popup.js"></script>
 </body>

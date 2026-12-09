@@ -210,6 +210,70 @@
   color: #3c4043;
 }
 
+/* ---------- Análisis de IA ---------- */
+
+.spyfox-ia {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--spyfox-linea);
+}
+
+.spyfox-ia-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.spyfox-ia-motor {
+  font-size: 12px;
+  color: var(--spyfox-tinta);
+}
+
+.spyfox-ia-veredicto {
+  margin: 2px 0 0;
+  color: #1f1f1f;
+}
+
+.spyfox-ia-razones {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: #3c4043;
+}
+
+.spyfox-ia-razones li {
+  margin: 2px 0;
+}
+
+.spyfox-ia-recomendacion {
+  margin: 6px 0 0;
+  color: #3c4043;
+}
+
+.spyfox-ia-recomendacion strong {
+  font-weight: 500;
+  color: #1f1f1f;
+}
+
+.spyfox-ia-texto {
+  font-size: 13px;
+  color: var(--spyfox-tinta);
+}
+
+/* Mientras la IA trabaja, el texto "respira" suavemente */
+.spyfox-ia-pendiente .spyfox-ia-texto {
+  animation: spyfox-respirar 1.6s ease-in-out infinite;
+}
+
+@keyframes spyfox-respirar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spyfox-ia-pendiente .spyfox-ia-texto { animation: none; }
+}
+
 /* ---------- Pie: acciones ---------- */
 
 .spyfox-pie {

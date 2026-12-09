@@ -13,12 +13,12 @@
     .resumen.mal { background: #fdecea; color: #c62828; }
     .caso { max-width: 900px; margin-bottom: 14px; padding: 14px 16px; border: 1px solid #e0e0e0; border-left: 6px solid #9e9e9e; border-radius: 10px; background: #fff; }
     .caso.verde { border-left-color: #2e7d32; }
-    .caso.amarillo { border-left-color: #b26a00; }
+    .caso.amarillo { border-left-color: #8f5600; }
     .caso.rojo { border-left-color: #c62828; }
     .fila { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
     .titulo { font-size: 16px; font-weight: 700; flex: 1; }
     .chip { padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; color: #fff; }
-    .chip.verde { background: #2e7d32; } .chip.amarillo { background: #b26a00; } .chip.rojo { background: #c62828; }
+    .chip.verde { background: #2e7d32; } .chip.amarillo { background: #8f5600; } .chip.rojo { background: #c62828; }
     .estado.ok { color: #1e7e34; font-weight: 700; } .estado.mal { color: #c62828; font-weight: 700; }
     .meta { margin: 6px 0; color: #5f6368; font-family: Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; }
     ul { margin: 6px 0 0; padding-left: 20px; }
@@ -28,7 +28,7 @@
     label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
     input, textarea { font: inherit; padding: 6px 8px; border: 1px solid #c4c7c5; border-radius: 6px; }
     .ancho { grid-column: 1 / -1; }
-    button { justify-self: start; padding: 8px 18px; border: none; border-radius: 18px; background: #e8590c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button { justify-self: start; padding: 8px 18px; border: none; border-radius: 18px; background: #b5470b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     h2 { margin-top: 32px; }
   </style>
 </head>
@@ -89,7 +89,7 @@
           email: 'avisos@biblio-renovaciones.com',
           asunto: 'Renueva tus libros',
           cuerpo: 'Tienes libros por renovar. Hazlo desde el siguiente enlace.',
-          enlaces: [{ texto: 'www.espe.edu.ec/biblioteca', href: 'http://190.12.45.8/renovar' }]
+          enlaces: [{ texto: 'www.espe.edu.ec/biblioteca', href: 'https://190.12.45.8/renovar' }]
         }
       },
       {
@@ -206,11 +206,41 @@
       contenedor.appendChild(tarjeta(c.titulo, c.datos, r, c.esperado));
       console.log(c.titulo, '→', r.level, r.score);
     });
+    // ===== Combinación reglas + IA =====
+    // Simulamos la respuesta de la IA local para comprobar cómo se suma.
+    const CASOS_IA = [
+      {
+        titulo: '10. IA: el enlace engañoso (caso 3) + la IA dice "phishing" 85 %',
+        base: 2, esperado: 'rojo',
+        ia: { estado: 'listo', veredicto: 'phishing', confianza: 85, suplanta_a: 'Biblioteca de la ESPE', razones: [], motor: 'simulada' }
+      },
+      {
+        titulo: '11. IA engañada: el caso real 1 + la IA dice "seguro" 95 % (no puede bajar el riesgo)',
+        base: 0, esperado: 'rojo',
+        ia: { estado: 'listo', veredicto: 'seguro', confianza: 95, suplanta_a: '', razones: [], motor: 'simulada' }
+      },
+      {
+        titulo: '12. IA dudosa: el compañero (caso 5) + la IA dice "sospechoso" 40 %',
+        base: 4, esperado: 'verde',
+        ia: { estado: 'listo', veredicto: 'sospechoso', confianza: 40, suplanta_a: '', razones: [], motor: 'simulada' }
+      }
+    ];
+    const tituloIA = document.createElement('h2');
+    tituloIA.textContent = 'Combinación de reglas e IA';
+    contenedor.appendChild(tituloIA);
+    CASOS_IA.forEach(function (c) {
+      const base = CASOS[c.base];
+      const r = SpyFoxAnalyzer.combinarConIA(analyzeEmail(base.datos), c.ia);
+      if (r.level === c.esperado) aprobados++;
+      contenedor.appendChild(tarjeta(c.titulo, base.datos, r, c.esperado));
+    });
+
+    const total = CASOS.length + CASOS_IA.length;
     const resumen = document.getElementById('resumen');
-    resumen.textContent = aprobados + ' de ' + CASOS.length + ' casos correctos';
-    resumen.className = 'resumen ' + (aprobados === CASOS.length ? 'ok' : 'mal');
+    resumen.textContent = aprobados + ' de ' + total + ' casos correctos';
+    resumen.className = 'resumen ' + (aprobados === total ? 'ok' : 'mal');
     resumen.dataset.aprobados = aprobados;
-    resumen.dataset.total = CASOS.length;
+    resumen.dataset.total = total;
 
     // ===== Formulario libre =====
     document.getElementById('formulario').addEventListener('submit', function (e) {

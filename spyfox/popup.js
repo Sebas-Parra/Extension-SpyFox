@@ -6,6 +6,7 @@
  *   - Contadores: analizados, sospechosos (amarillo + rojo) y reportados.
  *   - Los últimos 20 correos analizados.
  *   - La lista de remitentes reportados, con opción de quitarlos.
+ *   - Los ajustes: correo de TICS para los reportes, y la IA local.
  * Se construye con textContent (nunca innerHTML) por seguridad.
  */
 (function () {
@@ -18,6 +19,11 @@
     vistos: 'spyfoxVistos'
   };
   const NOMBRE_NIVEL = { verde: 'Confiable', amarillo: 'Revisar', rojo: 'Falso' };
+  const CLAVE_IA = 'spyfoxIA';
+  const CLAVE_TICS = 'spyfoxTics';
+  const TICS_POR_DEFECTO = { activo: true, correo: '' };
+  const IA_POR_DEFECTO = { activa: true, modelo: 'qwen2.5:3b' };
+  const NOMBRE_IA = { seguro: 'IA: seguro', sospechoso: 'IA: sospechoso', phishing: 'IA: phishing' };
 
   const $ = function (id) { return document.getElementById(id); };
 
@@ -56,7 +62,8 @@
       const info = el('div', 'info');
       info.appendChild(el('div', 'asunto', h.asunto || '(sin asunto)'));
       info.appendChild(el('div', 'remitente', h.email));
-      info.appendChild(el('div', 'fecha', formatearFecha(h.fecha) + ' · riesgo ' + h.score + '/100'));
+      info.appendChild(el('div', 'fecha', formatearFecha(h.fecha) + ' · riesgo ' + h.score + '/100' +
+        (h.ia ? ' · ' + NOMBRE_IA[h.ia] : '')));
       li.appendChild(info);
       lista.appendChild(li);
     });
@@ -106,18 +113,103 @@
   // ----- Pestañas -----
 
   function mostrarPestana(cual) {
-    const esHistorial = cual === 'historial';
-    $('tab-historial').setAttribute('aria-selected', String(esHistorial));
-    $('tab-reportados').setAttribute('aria-selected', String(!esHistorial));
-    $('panel-historial').hidden = !esHistorial;
-    $('panel-reportados').hidden = esHistorial;
+    ['historial', 'reportados', 'ia'].forEach(function (nombre) {
+      $('tab-' + nombre).setAttribute('aria-selected', String(nombre === cual));
+      $('panel-' + nombre).hidden = nombre !== cual;
+    });
+    if (cual === 'ia') comprobarIA();
   }
   $('tab-historial').addEventListener('click', function () { mostrarPestana('historial'); });
   $('tab-reportados').addEventListener('click', function () { mostrarPestana('reportados'); });
+  $('tab-ia').addEventListener('click', function () { mostrarPestana('ia'); });
+
+  // ----- IA local -----
+
+  function leerAjustesIA(listo) {
+    chrome.storage.local.get(CLAVE_IA, function (r) {
+      listo(Object.assign({}, IA_POR_DEFECTO, r[CLAVE_IA] || {}));
+    });
+  }
+
+  function guardarAjustesIA(cambios) {
+    leerAjustesIA(function (actuales) {
+      const guardar = {};
+      guardar[CLAVE_IA] = Object.assign(actuales, cambios);
+      chrome.storage.local.set(guardar, comprobarIA);
+    });
+  }
+
+  /** Pregunta a background.js si la IA local está lista */
+  function comprobarIA() {
+    const estado = $('estado-ia');
+    estado.className = 'estado-ia';
+    estado.textContent = 'Comprobando…';
+    chrome.runtime.sendMessage({ tipo: 'estado-ia' }, function (r) {
+      if (chrome.runtime.lastError || !r) {
+        estado.textContent = 'No se pudo consultar el módulo de IA.';
+        estado.classList.add('mal');
+        return;
+      }
+      estado.textContent = r.texto;
+      estado.classList.add(r.ok ? 'bien' : 'mal');
+    });
+  }
+
+  // ----- Reportes a TICS -----
+
+  function leerAjustesTics(listo) {
+    chrome.storage.local.get(CLAVE_TICS, function (r) {
+      listo(Object.assign({}, TICS_POR_DEFECTO, r[CLAVE_TICS] || {}));
+    });
+  }
+
+  function guardarAjustesTics(cambios, alTerminar) {
+    leerAjustesTics(function (actuales) {
+      const guardar = {};
+      guardar[CLAVE_TICS] = Object.assign(actuales, cambios);
+      chrome.storage.local.set(guardar, alTerminar);
+    });
+  }
+
+  leerAjustesTics(function (ajustes) {
+    $('tics-activo').checked = ajustes.activo;
+    $('tics-correo').value = ajustes.correo;
+  });
+  $('tics-activo').addEventListener('change', function () {
+    guardarAjustesTics({ activo: $('tics-activo').checked });
+  });
+  $('form-tics').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const campo = $('tics-correo');
+    const aviso = $('tics-aviso');
+    const correo = campo.value.trim();
+    if (correo && !campo.checkValidity()) {
+      aviso.textContent = 'Esa dirección no parece válida.';
+      return;
+    }
+    guardarAjustesTics({ correo: correo }, function () {
+      aviso.textContent = correo ? 'Guardado. Los reportes irán a ' + correo + '.' : 'Dirección borrada.';
+    });
+  });
+
+  // ----- Ajustes de IA -----
+
+  leerAjustesIA(function (ajustes) {
+    $('ia-activa').checked = ajustes.activa;
+    $('ia-modelo').value = ajustes.modelo;
+  });
+  $('ia-activa').addEventListener('change', function () {
+    guardarAjustesIA({ activa: $('ia-activa').checked });
+  });
+  $('form-modelo').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const modelo = $('ia-modelo').value.trim();
+    if (modelo) guardarAjustesIA({ modelo: modelo });
+  });
 
   // Si algo cambia mientras el popup está abierto, se actualiza solo
   chrome.storage.onChanged.addListener(function (cambios, area) {
-    if (area === 'local') cargar();
+    if (area === 'local' && !cambios[CLAVE_IA] && !cambios[CLAVE_TICS]) cargar();
   });
 
   cargar();
