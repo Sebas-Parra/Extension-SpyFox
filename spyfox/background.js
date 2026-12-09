@@ -77,7 +77,7 @@ const ESQUEMA = {
 function leerAjustes() {
   return new Promise(function (resolver) {
     chrome.storage.local.get(CLAVE_AJUSTES, function (r) {
-      resolver(Object.assign({}, AJUSTES_POR_DEFECTO, (r && r[CLAVE_AJUSTES]) || {}));
+      resolver({ ...AJUSTES_POR_DEFECTO, ...r?.[CLAVE_AJUSTES] });
     });
   });
 }
@@ -123,6 +123,11 @@ function armarMensaje(datos) {
   ].join('\n');
 }
 
+/** Recorta un texto a n caracteres */
+function corto(texto, n) {
+  return String(texto || '').trim().slice(0, n);
+}
+
 /** Revisa y limpia lo que devolvió la IA (un modelo pequeño puede equivocarse de formato) */
 function validarRespuesta(texto) {
   let json;
@@ -135,7 +140,6 @@ function validarRespuesta(texto) {
   if (!json || !veredictos.includes(json.veredicto)) {
     throw new Error('La IA respondió en un formato inesperado.');
   }
-  const corto = function (t, n) { return String(t || '').trim().slice(0, n); };
   return {
     veredicto: json.veredicto,
     confianza: Math.max(0, Math.min(100, Math.round(Number(json.confianza) || 0))),
@@ -153,6 +157,8 @@ async function chromeIADisponible() {
     if (typeof LanguageModel === 'undefined') return false;
     return (await LanguageModel.availability()) === 'available';
   } catch (e) {
+    // Si Chrome no puede consultar su IA, simplemente usamos Ollama
+    console.debug('[SpyFox] IA de Chrome no disponible:', e);
     return false;
   }
 }
@@ -216,7 +222,7 @@ async function analizarConOllama(datos, modelo) {
   }
 
   const datosRespuesta = await respuesta.json();
-  return validarRespuesta(datosRespuesta.message && datosRespuesta.message.content);
+  return validarRespuesta(datosRespuesta.message?.content);
 }
 
 async function estadoOllama(modelo) {
@@ -230,6 +236,8 @@ async function estadoOllama(modelo) {
       ? { ok: true, texto: 'Conectado a Ollama. Modelo ' + modelo + ' listo.' }
       : { ok: false, texto: 'Ollama está abierto, pero falta el modelo. Ejecuta: ollama pull ' + modelo };
   } catch (e) {
+    // Sin conexión: se informa al usuario en el popup
+    console.debug('[SpyFox] Ollama no responde:', e);
     return { ok: false, texto: 'Ollama no responde en localhost:11434. ¿Está abierto?' };
   }
 }
@@ -263,13 +271,12 @@ async function analizarCorreo(datos) {
     return await enCola(async function () {
       if (await chromeIADisponible()) {
         try {
-          return Object.assign({ estado: 'listo', motor: 'IA integrada de Chrome' }, await analizarConChrome(datos));
+          return { estado: 'listo', motor: 'IA integrada de Chrome', ...await analizarConChrome(datos) };
         } catch (e) {
           console.debug('[SpyFox] La IA de Chrome falló, probando Ollama:', e);
         }
       }
-      return Object.assign({ estado: 'listo', motor: 'Ollama · ' + ajustes.modelo },
-        await analizarConOllama(datos, ajustes.modelo));
+      return { estado: 'listo', motor: 'Ollama · ' + ajustes.modelo, ...await analizarConOllama(datos, ajustes.modelo) };
     });
   } catch (e) {
     return { estado: 'error', error: e.message || String(e) };
@@ -285,15 +292,19 @@ async function estadoIA() {
 
 // ===== Mensajes desde content.js y popup.js ===============================
 
-if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   chrome.runtime.onMessage.addListener(function (mensaje, remitente, responder) {
     if (remitente.id !== chrome.runtime.id) return false; // solo nuestra extensión
-    if (mensaje && mensaje.tipo === 'analizar-ia') {
-      analizarCorreo(mensaje.datos || {}).then(responder);
+    if (mensaje?.tipo === 'analizar-ia') {
+      analizarCorreo(mensaje.datos || {})
+        .then(responder)
+        .catch(function (e) { responder({ estado: 'error', error: e.message || String(e) }); });
       return true; // respuesta asíncrona
     }
-    if (mensaje && mensaje.tipo === 'estado-ia') {
-      estadoIA().then(responder);
+    if (mensaje?.tipo === 'estado-ia') {
+      estadoIA()
+        .then(responder)
+        .catch(function (e) { responder({ ok: false, texto: 'Error al consultar la IA: ' + (e.message || e) }); });
       return true;
     }
     return false;
