@@ -15,10 +15,13 @@
  *   6. Automáticamente pedimos a la IA local (background.js) una segunda
  *      opinión; cuando responde, se suma al puntaje y el banner se actualiza.
  *   7. Guardamos el resultado en el historial (chrome.storage.local).
- *   8. Si la persona pulsa "Reportar como falso", se guarda el remitente y se
- *      abre un correo ya escrito para TICS, que ella revisa y envía.
+ *   8. Red comunitaria: la organización es el dominio de la cuenta de Gmail
+ *      abierta. Se consulta cuántos miembros reportaron al remitente; al
+ *      pulsar "Reportar a la comunidad" se envía su huella. En la bandeja,
+ *      los remitentes confirmados se etiquetan como "Engaño" y se atenúan.
  *
- * Nada sale del equipo: la IA corre en Chrome o en Ollama (localhost).
+ * El contenido del correo nunca sale del equipo: la IA corre en Chrome o en
+ * Ollama (localhost) y a la comunidad solo viajan huellas SHA-256 de correos.
  * La interfaz se construye con createElement/textContent (nunca
  * innerHTML) para que un asunto o nombre malicioso no pueda inyectar HTML.
  */
@@ -36,8 +39,10 @@
     reportados: 'spyfoxReportados',   // remitentes reportados como falsos
     contadores: 'spyfoxContadores',   // { analizados, sospechosos }
     vistos: 'spyfoxVistos',           // [[clave, nivel], ...] para no contar dos veces
-    tics: 'spyfoxTics'                // { activo, correo } para enviar reportes a TICS
+    cuenta: 'spyfoxCuenta'            // { email, org } de la cuenta de Gmail abierta
   };
+  const ORG_POR_DEFECTO = 'espe.edu.ec';
+  const RECARGA_CONFIRMADOS_MS = 60000;
   const MAX_HISTORIAL = 20;
   const MAX_VISTOS = 1000;
   const ESPERA_MS = 300; // espera tras el último cambio del HTML antes de analizar
@@ -53,13 +58,18 @@
     cuerpo: 'div.a3s',                                 // cuerpo de un correo abierto
     mensaje: 'div.adn, div[data-message-id]',          // contenedor de un mensaje
     remitente: 'span.gD[email], h3 span[email]',       // nombre + atributo email
-    asunto: 'h2.hP'                                    // asunto del hilo
+    asunto: 'h2.hP',                                   // asunto del hilo
+    fila: 'tr.zA',                                     // fila de la bandeja
+    filaRemitente: 'span.zF[email], span.yP[email]'    // remitente dentro de la fila
   };
 
   // ===== Estado en memoria =================================================
 
   let reportados = [];                 // emails reportados (en minúsculas)
-  let ajustesTics = { activo: true, correo: '' }; // se cambian desde el popup
+  let miCuenta = '';                   // email de la cuenta de Gmail abierta
+  let org = ORG_POR_DEFECTO;           // organización = dominio de esa cuenta
+  let confirmados = new Set();         // huellas confirmadas como Engaño en la org
+  let confirmadosHasta = 0;
   const cache = new Map();             // clave del correo -> { datos, reglas, ia }
   let temporizador = null;
   let observador = null;
@@ -151,16 +161,135 @@
     return { clave: clave, nombre: nombre, email: email, asunto: asunto, cuerpo: texto, enlaces: enlaces };
   }
 
-  /** Analiza con las reglas locales (instantáneo) */
-  function analizar(datos) {
+  /** Analiza con las reglas locales (instantáneo) y lo que sepa la comunidad */
+  function analizar(datos, comunidad) {
     return analyzeEmail({
       nombre: datos.nombre,
       email: datos.email,
       asunto: datos.asunto,
       cuerpo: datos.cuerpo,
       enlaces: datos.enlaces,
-      reportados: reportados
+      reportados: reportados,
+      org: org,
+      comunidad: comunidad || null
     });
+  }
+
+  // ===== Red comunitaria ===================================================
+
+  /** Envía un mensaje a background.js y resuelve siempre con { ok, ... } */
+  function enviarBG(mensaje) {
+    return new Promise(function (resolver) {
+      if (!extensionViva()) return resolver({ ok: false, error: 'extension' });
+      try {
+        chrome.runtime.sendMessage(mensaje, function (r) {
+          const error = chrome.runtime.lastError;
+          resolver(error || !r ? { ok: false, error: 'extension' } : r);
+        });
+      } catch (e) { resolver({ ok: false, error: 'extension' }); }
+    });
+  }
+
+  /** Huella igual a la de comunidad.js: SHA-256 hex de "org|email" */
+  async function huella(email) {
+    const texto = org + '|' + String(email).trim().toLowerCase();
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
+
+  /** Lee la cuenta de Gmail abierta (título de la pestaña o botón de cuenta) */
+  function detectarCuenta() {
+    const patron = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
+    let m = document.title.match(patron);
+    if (!m) {
+      const boton = document.querySelector('a[aria-label*="@"], [data-email]');
+      const texto = boton ? (boton.getAttribute('data-email') || boton.getAttribute('aria-label') || '') : '';
+      m = texto.match(patron);
+    }
+    return m ? m[0].toLowerCase() : '';
+  }
+
+  /** Si cambió la cuenta, actualiza la organización y la registra como miembro */
+  function actualizarCuenta() {
+    const email = detectarCuenta();
+    if (!email || email === miCuenta) return;
+    miCuenta = email;
+    org = email.slice(email.lastIndexOf('@') + 1);
+    confirmados = new Set();
+    confirmadosHasta = 0;
+    const cambios = {};
+    cambios[CLAVES.cuenta] = { email: miCuenta, org: org };
+    guardar(cambios);
+    enviarBG({ tipo: 'comunidad-registrar', org: org, usuario: miCuenta });
+    refrescarBanners();
+    cache.forEach(function (entrada) { if (!entrada.comunidad) consultarComunidad(entrada); });
+  }
+
+  /** Pregunta a la comunidad cuántos miembros reportaron al remitente */
+  function consultarComunidad(entrada) {
+    if (!miCuenta) return;
+    enviarBG({ tipo: 'comunidad-consultar', org: org, remitente: entrada.datos.email }).then(function (r) {
+      if (!r.ok) { entrada.comunidadError = r.error; return; }
+      aplicarComunidad(entrada, r);
+      // Un correo de una cuenta ya confirmada cuenta como "ataque frenado"
+      if (r.confirmado && entrada.datos.email !== miCuenta) {
+        enviarBG({ tipo: 'comunidad-impacto', org: org, usuario: miCuenta, remitente: entrada.datos.email });
+      }
+    });
+  }
+
+  function aplicarComunidad(entrada, r, mensajeExtra) {
+    entrada.comunidad = { reportes: r.reportes, umbral: r.umbral };
+    entrada.comunidadError = null;
+    actualizarEntrada(entrada, mensajeExtra);
+  }
+
+  /** Reporte: guarda en este equipo y envía la huella a la comunidad */
+  async function reportarALaComunidad(entrada) {
+    await reportarRemitente(entrada.datos);
+    if (!miCuenta) {
+      actualizarEntrada(entrada, 'Reportado en este equipo. Comunidad no disponible: no se detectó tu cuenta.');
+      return;
+    }
+    const r = await enviarBG({ tipo: 'comunidad-reportar', org: org, usuario: miCuenta, remitente: entrada.datos.email });
+    if (!r.ok) {
+      actualizarEntrada(entrada, 'Reportado en este equipo. Comunidad no disponible en este momento.');
+      return;
+    }
+    confirmadosHasta = 0; // fuerza recargar la lista de la bandeja
+    const faltan = Math.max(0, r.umbral - r.reportes);
+    aplicarComunidad(entrada, r, r.confirmado
+      ? 'Confirmado por ' + r.reportes + ' miembros: esta cuenta queda etiquetada como Engaño para toda tu organización.'
+      : 'Reportado a tu comunidad. Falta' + (faltan === 1 ? '' : 'n') + ' ' + faltan +
+        ' confirmación' + (faltan === 1 ? '' : 'es') + ' de otros miembros para etiquetarla como Engaño.');
+  }
+
+  /** Bandeja: etiqueta y atenúa las filas de remitentes confirmados */
+  async function marcarBandeja() {
+    if (!miCuenta) return;
+    if (Date.now() > confirmadosHasta) {
+      confirmadosHasta = Date.now() + RECARGA_CONFIRMADOS_MS;
+      const r = await enviarBG({ tipo: 'comunidad-confirmados', org: org });
+      if (r.ok) confirmados = new Set(r.huellas);
+    }
+    if (!confirmados.size) return;
+    const filas = Array.from(document.querySelectorAll(SEL.fila));
+    for (const fila of filas) {
+      const elRemitente = fila.querySelector(SEL.filaRemitente);
+      if (!elRemitente) continue;
+      const email = (elRemitente.getAttribute('email') || '').toLowerCase();
+      if (!email) continue;
+      const engano = confirmados.has(await huella(email));
+      fila.classList.toggle('spyfox-fila-engano', engano);
+      const chip = fila.querySelector('.spyfox-chip-engano');
+      if (engano && !chip) {
+        const nuevo = el('span', 'spyfox-chip-engano', 'Engaño');
+        nuevo.title = 'Confirmado como engaño por miembros de tu organización (SpyFox)';
+        elRemitente.parentNode.insertBefore(nuevo, elRemitente);
+      } else if (!engano && chip) {
+        chip.remove();
+      }
+    }
   }
 
   /**
@@ -218,91 +347,6 @@
     });
   }
 
-  // ===== Reporte a TICS ====================================================
-
-  const MAX_CONTENIDO = 1500; // caracteres del mensaje que se copian en el reporte
-
-  /** Recorta un texto largo al final de una oración, para no cortar palabras a la mitad */
-  function recortarEnOracion(texto, maximo) {
-    if (texto.length <= maximo) return texto;
-    const corte = texto.slice(0, maximo);
-    const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('.\n'), corte.lastIndexOf('! '), corte.lastIndexOf('? '));
-    return (fin > maximo * 0.5 ? corte.slice(0, fin + 1) : corte.slice(0, corte.lastIndexOf(' '))) + ' […]';
-  }
-
-  /** Arma el texto del correo para TICS, redactado como lo escribiría un estudiante */
-  function textoReporteTics(entrada) {
-    const datos = entrada.datos;
-    const resultado = resultadoDe(entrada);
-    const remitente = datos.nombre && datos.nombre.toLowerCase() !== datos.email
-      ? datos.nombre + ' <' + datos.email + '>'
-      : datos.email;
-
-    const lineas = [
-      'Estimado equipo de TICS:',
-      '',
-      resultado.level === 'rojo'
-        ? 'Les escribo para reportar un correo que recibí y que parece ser un intento de suplantación (phishing).'
-        : 'Les escribo para reportar un correo que recibí y que me parece sospechoso.',
-      '',
-      'Datos del correo:',
-      '- Remitente: ' + remitente,
-      '- Asunto: ' + (datos.asunto || '(sin asunto)'),
-      '- Riesgo estimado por SpyFox: ' + resultado.score + ' de 100',
-      ''
-    ];
-
-    // Señales de las reglas, redactadas para TICS (las de la IA van aparte)
-    const senales = resultado.reasons.filter(function (r) { return !r.ia; });
-    if (senales.length) {
-      lineas.push('Por qué lo considero sospechoso:');
-      senales.forEach(function (r) { lineas.push('- ' + r.informe); });
-    }
-    // De la IA solo enviamos el veredicto: un modelo pequeño a veces se equivoca en los detalles
-    const ia = entrada.ia;
-    if (ia && ia.estado === 'listo' && ia.veredicto !== 'seguro') {
-      lineas.push('- Una revisión automática con inteligencia artificial también lo clasificó como ' +
-        (ia.veredicto === 'phishing' ? 'phishing.' : 'sospechoso.'));
-    }
-    lineas.push('');
-
-    if (resultado.oficial) {
-      lineas.push('El correo llegó desde una dirección institucional (@espe.edu.ec), así que es posible que esa cuenta haya sido comprometida.', '');
-    }
-
-    const contenido = recortarEnOracion(datos.cuerpo.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(), MAX_CONTENIDO);
-    if (contenido) {
-      lineas.push('Copio a continuación el contenido del mensaje:', '', '---------- Mensaje recibido ----------', contenido,
-        '--------------------------------------', '');
-    }
-
-    lineas.push(
-      'Si lo necesitan, puedo reenviarles el mensaje original con sus cabeceras.',
-      '',
-      'Quedo pendiente de cualquier indicación.',
-      '',
-      'Saludos cordiales,'
-    );
-    return lineas.join('\n');
-  }
-
-  /**
-   * Abre en una pestaña nueva un correo de Gmail ya escrito para TICS.
-   * Se envía desde la misma cuenta que está abierta (/mail/u/0/, /mail/u/1/...).
-   * La persona lo revisa y pulsa "Enviar": la extensión nunca envía correos sola.
-   */
-  function abrirReporteTics(entrada) {
-    const cuenta = location.pathname.match(/^\/mail\/u\/\d+\//);
-    const parametros = new URLSearchParams({
-      view: 'cm',
-      fs: '1',
-      to: ajustesTics.correo || '',
-      su: 'Reporte de posible correo falso: ' + (entrada.datos.asunto || entrada.datos.email),
-      body: textoReporteTics(entrada)
-    });
-    window.open('https://mail.google.com' + (cuenta ? cuenta[0] : '/mail/') + '?' + parametros.toString(),
-      '_blank', 'noopener');
-  }
 
   // ===== Interfaz: el banner ===============================================
 
@@ -423,7 +467,7 @@
       banner.appendChild(senales);
     } else {
       banner.appendChild(el('p', 'spyfox-sin-alertas', resultado.oficial
-        ? 'Viene del dominio oficial espe.edu.ec y no encontramos señales de alerta.'
+        ? 'Viene del dominio oficial ' + org + ' y no encontramos señales de alerta.'
         : 'No encontramos señales de alerta. Aun así, nunca compartas tu contraseña por correo.'));
     }
 
@@ -435,24 +479,12 @@
     const pie = el('div', 'spyfox-pie');
 
     const botonReportar = el('button', 'spyfox-boton spyfox-boton-reportar',
-      resultado.reportado ? 'Remitente reportado' : 'Reportar como falso');
+      resultado.reportado ? 'Reportado a la comunidad' : 'Reportar a la comunidad');
     botonReportar.type = 'button';
     botonReportar.disabled = resultado.reportado;
     botonReportar.addEventListener('click', function () {
       botonReportar.disabled = true;
-      // Primero abrimos el correo para TICS (debe ser justo al hacer clic,
-      // si no Chrome bloquea la pestaña nueva como ventana emergente)
-      let mensaje = 'Reportado. Los próximos correos de esta dirección se marcarán como sospechosos.';
-      if (ajustesTics.activo) {
-        abrirReporteTics(entrada);
-        mensaje = ajustesTics.correo
-          ? 'Reportado. Se abrió un correo para TICS en otra pestaña: revísalo y pulsa Enviar. Si puedes, adjunta el mensaje original (menú de tres puntos > Descargar mensaje).'
-          : 'Reportado. Se abrió un correo para TICS: escribe su dirección y pulsa Enviar (puedes guardarla en el popup, pestaña Ajustes).';
-      }
-      reportarRemitente(datos).then(function () {
-        // Volvemos a aplicar las reglas ya con el remitente en la lista (+50 puntos)
-        actualizarEntrada(entrada, mensaje);
-      });
+      reportarALaComunidad(entrada);
     });
     pie.appendChild(botonReportar);
 
@@ -469,7 +501,7 @@
     aviso.setAttribute('role', 'status');
     pie.appendChild(aviso);
 
-    pie.appendChild(el('span', 'spyfox-firma', 'SpyFox · analizado en este equipo'));
+    pie.appendChild(el('span', 'spyfox-firma', 'SpyFox · el contenido no sale de este equipo'));
     banner.appendChild(pie);
 
     return banner;
@@ -477,7 +509,7 @@
 
   /** Recalcula las reglas de un correo (p. ej. tras reportarlo) y redibuja */
   function actualizarEntrada(entrada, mensajeExtra) {
-    entrada.reglas = analizar(entrada.datos);
+    entrada.reglas = analizar(entrada.datos, entrada.comunidad);
     redibujar(entrada, mensajeExtra);
     registrarEnHistorial(entrada.datos, resultadoDe(entrada));
   }
@@ -564,6 +596,12 @@
     } catch (e) {
       console.debug('[SpyFox] No se pudo analizar esta vista:', e);
     }
+    try {
+      actualizarCuenta();
+      marcarBandeja().catch(function (e) { console.debug('[SpyFox] Bandeja:', e); });
+    } catch (e) {
+      console.debug('[SpyFox] Comunidad:', e);
+    }
   }
 
   function procesarCuerpo(cuerpo) {
@@ -589,8 +627,9 @@
     // de nuevo) reutilizamos el resultado y no lo contamos otra vez.
     let entrada = cache.get(datos.clave);
     if (!entrada) {
-      entrada = { datos: datos, reglas: analizar(datos), ia: null };
+      entrada = { datos: datos, reglas: analizar(datos, null), comunidad: null, ia: null };
       cache.set(datos.clave, entrada);
+      consultarComunidad(entrada);
       registrarEnHistorial(datos, resultadoDe(entrada));
     }
 
@@ -606,7 +645,7 @@
   function refrescarBanners() {
     cache.forEach(function (entrada) {
       const antes = resultadoDe(entrada);
-      entrada.reglas = analizar(entrada.datos);
+      entrada.reglas = analizar(entrada.datos, entrada.comunidad);
       const despues = resultadoDe(entrada);
       if (antes.score !== despues.score || antes.reportado !== despues.reportado) {
         redibujar(entrada);
@@ -632,16 +671,11 @@
 
   async function iniciar() {
     await cargarReportados();
-    const guardadoTics = await leer(CLAVES.tics);
-    ajustesTics = Object.assign(ajustesTics, guardadoTics[CLAVES.tics] || {});
 
     // Avísanos si el popup quita o agrega un reportado
     try {
       chrome.storage.onChanged.addListener(function (cambios, area) {
         if (area !== 'local') return;
-        if (cambios[CLAVES.tics]) {
-          ajustesTics = Object.assign({ activo: true, correo: '' }, cambios[CLAVES.tics].newValue || {});
-        }
         if (!cambios[CLAVES.reportados]) return;
         reportados = (cambios[CLAVES.reportados].newValue || []).map(function (x) {
           return String(x.email).toLowerCase();

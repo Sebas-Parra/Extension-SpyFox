@@ -21,12 +21,16 @@ spyfox/
 ├── manifest.json   → configuración de la extensión (Manifest V3)
 ├── content.js      → se ejecuta dentro de Gmail: detecta el correo abierto, extrae datos y dibuja el banner
 ├── background.js   → módulo de IA local: consulta a la IA de Chrome o a Ollama y devuelve un JSON fijo
+├── comunidad.js    → cliente de la red comunitaria (lo usa background.js): hashes SHA-256 y llamadas RPC a Supabase
+├── config.js       → URL y anon key de Supabase, umbral (2) y mínimo de miembros para los KPIs
 ├── analyzer.js     → motor de reglas: analyzeEmail(datos) devuelve { score, level, reasons }; combinarConIA() suma la IA
 ├── styles.css      → estilos del banner (todas las clases empiezan con "spyfox-")
-├── popup.html/js/css → ventana del ícono: historial, reportados, contadores y ajustes (TICS e IA)
+├── popup.html/js/css → ventana del ícono: historial, reportados, contadores, KPIs de la comunidad y ajustes de IA
 ├── icons/          → íconos de 16, 48 y 128 px
 ├── test.html       → pruebas del analizador: 9 casos de reglas + 3 de combinación con IA
 └── README.md
+
+supabase/migrations/   → (en la raíz del repositorio, fuera de spyfox/) esquema y funciones RPC de la red comunitaria
 ```
 
 ## 2. Instalación ("Cargar descomprimida")
@@ -45,22 +49,28 @@ spyfox/
 |---|---|
 | `content_scripts` solo en `https://mail.google.com/*` | Leer el correo abierto y mostrar el banner. No se ejecuta en ninguna otra página. |
 | `storage` | Guardar en el propio equipo el historial, la lista de reportados y los ajustes de IA. |
-| `host_permissions` solo en `http://localhost:11434/*` | Hablar con Ollama, la IA que corre en la misma computadora. No da acceso a ningún sitio de internet. |
+| `host_permissions` en `http://localhost:11434/*` | Hablar con Ollama, la IA que corre en la misma computadora. No da acceso a ningún sitio de internet. |
+| `host_permissions` en `https://*.supabase.co/*` | Red comunitaria: enviar y consultar huellas de cuentas reportadas (solo funciones RPC). |
 
-No pide `tabs`, `<all_urls>` ni acceso a sitios externos. **El análisis no envía nada a internet**: la IA corre en Chrome o en Ollama, dentro del equipo. Lo único que sale es el reporte a TICS, y solo si la persona lo revisa y pulsa Enviar. El historial guarda solo remitente, asunto, nivel, puntaje, veredicto de la IA y fecha, nunca el cuerpo del correo.
+No pide `tabs` ni `<all_urls>`. **El contenido del correo nunca sale del equipo**: la IA corre en Chrome o en Ollama, dentro de la computadora. Solo se comparte con la comunidad la **huella** de la cuenta que reportas (ver más abajo). El historial guarda solo remitente, asunto, nivel, puntaje, veredicto de la IA y fecha, nunca el cuerpo del correo.
 
-### Reportes a TICS
+### Red comunitaria
 
-Al pulsar **"Reportar como falso"**, SpyFox hace dos cosas:
+- **Organización por dominio:** SpyFox lee la dirección de la cuenta de Gmail abierta; su dominio (`tu@espe.edu.ec` → `espe.edu.ec`) es tu organización. Las reglas se adaptan a ese dominio (dominio oficial, dominios parecidos, nombre de la institución).
+- **Reportar a la comunidad:** el botón envía solo `{org, remitente, usuario}`, donde `remitente = SHA-256(org|email_del_remitente)` y `usuario = SHA-256(org|tu_email)`, ambos en minúsculas y hexadecimal. Nunca viaja el asunto, el cuerpo, los enlaces ni los nombres. Un usuario cuenta un solo voto por remitente.
+- **Umbral de 2:** cuando **2 usuarios distintos** de la misma organización reportan a una cuenta, queda confirmada como engaño (`umbral` en `config.js`). Con 1 reporte suma +25 y con la confirmación +60 al puntaje.
+- **Etiqueta en la bandeja:** las filas de remitentes confirmados muestran una etiqueta roja **"Engaño"** y se atenúan (no se ocultan ni se mueven a spam). Al abrir ese correo el semáforo sale en rojo.
+- **KPIs:** popup → pestaña **Comunidad**. Individuales: mis reportes, confirmados y "Tus reportes protegieron a N compañeros". De la organización: ataques frenados, cuentas etiquetadas como Engaño y miembros con SpyFox; se ocultan hasta que haya al menos 2 miembros (`minMiembrosKpis`).
+- **Sin backend:** si `config.js` no tiene URL/clave o falla la red, SpyFox sigue funcionando con reglas e IA locales y la pestaña muestra "Comunidad no disponible".
 
-1. Guarda al remitente en la lista de reportados de este navegador (+50 puntos en sus próximos correos).
-2. Abre en una pestaña nueva un **correo de Gmail ya escrito para TICS**, desde la misma cuenta. La persona lo revisa y pulsa **Enviar**.
+**Aplicar la migración** (una vez; el CLI de Supabase debe estar vinculado al proyecto): desde la raíz del repositorio, `supabase db push --remote`. Luego pongan en `spyfox/config.js` la URL del proyecto y la *anon key*. La clave anon solo puede llamar funciones RPC; no hay acceso directo a las tablas.
 
-El correo está redactado como lo escribiría un estudiante: saludo, los datos del correo (remitente, asunto y riesgo estimado), por qué parece falso (las señales de las reglas, redactadas para TICS), el veredicto de la IA (sin sus razones, porque un modelo pequeño a veces se equivoca en los detalles), un aviso de posible cuenta comprometida si el remitente es `@espe.edu.ec`, el contenido del mensaje (hasta 1500 caracteres, cortado al final de una oración) y un cierre cordial. El banner le sugiere además adjuntar el mensaje original (menú de tres puntos → **Descargar mensaje**), que contiene las cabeceras técnicas que TICS necesita.
+**Demo con dos cuentas** (ambas del mismo dominio, cada una en un perfil de Chrome con SpyFox):
 
-**Por qué no se envía solo:** para mandar correos sin mostrarlos, la extensión necesitaría permiso para enviar correos en nombre del usuario (API de Gmail con inicio de sesión de Google), un permiso muy delicado. Así, además, el estudiante ve exactamente qué comparte.
-
-**Configurar la dirección:** popup → pestaña **Ajustes** → *Correo de TICS* → Guardar. Pidan la dirección oficial a TICS; para la demo pueden usar una de ustedes. Si no hay dirección guardada, el correo se abre igual y solo hay que escribir el destinatario. Desde la misma pestaña se puede desactivar el envío a TICS.
+1. Con la cuenta A, abre Gmail (se registra como miembro) y recibe un correo sospechoso; pulsa **Reportar a la comunidad**. El banner dice que falta 1 confirmación.
+2. Con la cuenta B (otro perfil), abre Gmail y el mismo correo: aparece "Reportado por 1 miembro…" (+25). Pulsa **Reportar a la comunidad**: queda confirmado.
+3. En la bandeja de cualquiera de las dos cuentas el remitente aparece con la etiqueta **Engaño** y atenuado (puede tardar hasta 1 minuto en actualizarse).
+4. Abre el popup → **Comunidad** para ver los KPIs.
 
 ### IA local gratuita (automática)
 
@@ -138,7 +148,7 @@ node -e "const a=require('./analyzer.js'); console.log(a.analyzeEmail({nombre:'I
 Luego, en la demo:
 
 1. Abran el correo A → aparece el aviso rojo con la dirección real en grande, y a los pocos segundos se completa la sección **Análisis de IA**.
-2. Pulsen **Reportar como falso** → confirmación, el puntaje suma +50 y se abre el correo para TICS listo para enviar.
+2. Pulsen **Reportar a la comunidad** → el puntaje suma +50 y se envía la huella del remitente a la comunidad (ver la demo con dos cuentas en la sección *Red comunitaria*).
 3. Abran el ícono del zorro → el correo aparece en el historial y el remitente en **Reportados**. Pulsen **Quitar** y el banner de Gmail se actualiza solo.
 4. Vuelvan a la bandeja y abran otro correo para mostrar que funciona al navegar sin recargar.
 
@@ -207,18 +217,22 @@ Las palabras se comparan como **palabras completas**: "pago" no se activa con "p
 | `spyfoxContadores` | Totales: analizados y sospechosos (amarillo + rojo) |
 | `spyfoxVistos` | Claves de correos ya contados, para no contarlos dos veces |
 | `spyfoxIA` | Ajustes de la IA: activada o no, y modelo de Ollama |
-| `spyfoxTics` | Ajustes del reporte a TICS: activado o no, y dirección de correo |
+| `spyfoxCuenta` | Cuenta de Gmail detectada y su organización: `{ email, org }` |
 
 Para borrar todo: popup → **Borrar historial y contadores**, o quitar la extensión.
 
 ## 5. Limitaciones del prototipo
 
-- Depende de las clases del HTML de Gmail (`div.a3s`, `span.gD`, `h2.hP`). Si Google las cambia, solo hay que actualizar el objeto `SEL` al inicio de `content.js`.
+- Depende de las clases del HTML de Gmail (`div.a3s`, `span.gD`, `h2.hP`, `tr.zA`). Si Google las cambia, solo hay que actualizar el objeto `SEL` al inicio de `content.js`.
 - Un atacante con una cuenta `@espe.edu.ec` robada no activa las reglas de dominio; ahí ayudan las reglas de contenido (caso 9) y la IA.
 - La IA local es un modelo pequeño: puede equivocarse. Por eso solo suma puntos y nunca decide sola que un correo es seguro.
 - La IA de Chrome solo está disponible en equipos potentes; en los demás hace falta tener Ollama abierto.
 - Solo funciona en Gmail web en Chrome (o navegadores basados en Chromium), no en la app móvil ni en Outlook.
-- La lista de reportados es personal (de ese navegador); no se comparte entre usuarios. Lo que llega a otros es el correo de reporte a TICS.
+- La lista de reportados es personal (de ese navegador). A otros usuarios solo llega, por la red comunitaria, la huella de la cuenta reportada.
+- La identidad se lee de la página de Gmail (título o botón de cuenta), **no está verificada**: alguien podría falsear su correo o su organización.
+- Las huellas SHA-256 son **seudónimas, no anónimas**: quien conozca una dirección puede calcular su huella y comprobar si fue reportada.
+- No se mueve ningún correo a spam de verdad: solo se etiqueta y atenúa la fila en la bandeja.
+- Las filas de la bandeja dependen de selectores de Gmail (`tr.zA`, `span.zF`) que Google puede cambiar.
 
 ## 6. Problemas frecuentes
 

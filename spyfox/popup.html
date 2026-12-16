@@ -10,7 +10,7 @@
     <img src="icons/icon48.png" alt="" width="36" height="36">
     <div>
       <h1>SpyFox</h1>
-      <p class="sub">Detector de correos falsos · ESPE</p>
+      <p class="sub" id="sub-org">Detector de correos falsos</p>
     </div>
   </header>
 
@@ -34,6 +34,7 @@
   <nav class="pestanas" role="tablist">
     <button type="button" role="tab" id="tab-historial" aria-selected="true" aria-controls="panel-historial">Historial</button>
     <button type="button" role="tab" id="tab-reportados" aria-selected="false" aria-controls="panel-reportados">Reportados</button>
+    <button type="button" role="tab" id="tab-comunidad" aria-selected="false" aria-controls="panel-comunidad">Comunidad</button>
     <button type="button" role="tab" id="tab-ia" aria-selected="false" aria-controls="panel-ia">Ajustes</button>
   </nav>
 
@@ -48,21 +49,20 @@
     <p class="vacio" id="vacio-reportados">Aún no has reportado remitentes.</p>
   </section>
 
-  <section id="panel-ia" role="tabpanel" aria-labelledby="tab-ia" hidden>
-    <h2 class="seccion">Reportes a TICS</h2>
-    <label class="interruptor">
-      <input type="checkbox" id="tics-activo">
-      <span>Al pulsar "Reportar como falso", preparar un correo para TICS</span>
-    </label>
-    <form class="modelo" id="form-tics">
-      <label for="tics-correo">Correo de TICS</label>
-      <div class="fila">
-        <input id="tics-correo" type="email" spellcheck="false" autocomplete="off" placeholder="dirección oficial de TICS">
-        <button type="submit">Guardar</button>
-      </div>
-      <p class="ayuda" id="tics-aviso">El correo se abre ya escrito en una pestaña nueva; tú lo revisas y pulsas Enviar.</p>
-    </form>
+  <section id="panel-comunidad" role="tabpanel" aria-labelledby="tab-comunidad" hidden>
+    <p class="vacio" id="com-estado"></p>
+    <div id="com-datos" hidden>
+      <h2 class="seccion" id="com-org"></h2>
+      <h2 class="seccion">Tus reportes</h2>
+      <div class="kpis" id="com-individual"></div>
+      <p class="ayuda" id="com-protegidos"></p>
+      <h2 class="seccion">Tu organización</h2>
+      <div class="kpis" id="com-org-kpis"></div>
+      <p class="ayuda" id="com-org-aviso" hidden></p>
+    </div>
+  </section>
 
+  <section id="panel-ia" role="tabpanel" aria-labelledby="tab-ia" hidden>
     <h2 class="seccion">Inteligencia artificial</h2>
     <p class="estado-ia" id="estado-ia">Comprobando…</p>
     <label class="interruptor">
@@ -79,8 +79,9 @@
     <p class="ayuda">Si tu equipo lo permite se usa la IA integrada de Chrome; si no, Ollama en esta computadora. En ambos casos el correo no sale de tu equipo.</p>
   </section>
 
-  <footer class="pie">El análisis (reglas e IA) se hace en tu equipo. Solo sale lo que tú decidas enviar a TICS.</footer>
+  <footer class="pie">El contenido de tus correos se analiza en tu equipo. A la comunidad solo viaja la huella de las cuentas que reportas.</footer>
 
+  <script src="config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -152,8 +152,22 @@ button:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
   color: #1f2328;
 }
 .seccion:first-child { margin-top: 6px; }
-#form-tics { margin-bottom: 4px; }
-#form-tics .ayuda { margin-top: 6px; }
+
+/* Pestaña Comunidad */
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.kpis[hidden] { display: none; }
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border: 1px solid #e0e0e0;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+.kpi .num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .etq { font-size: 11px; color: #5f6368; }
 
 .estado-ia {
   margin: 8px 0 12px;
