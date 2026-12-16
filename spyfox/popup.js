@@ -253,6 +253,15 @@
     });
   }
 
+  // ----- Páginas para la presentación (pestaña nueva) -----
+
+  $('btn-panel').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('panel.html') });
+  });
+  $('btn-proceso').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('proceso.html') });
+  });
+
   // ----- Ajustes de IA -----
 
   leerAjustesIA(function (ajustes) {

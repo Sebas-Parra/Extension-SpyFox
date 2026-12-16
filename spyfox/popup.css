@@ -161,6 +161,23 @@ h1 { margin: 0; font-size: 16px; line-height: 1.3; }
 :focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
 .cabecera :focus-visible { outline-color: #fff; }
 
+/* Botones de la sección "Para la presentación" (Ajustes) */
+.boton-panel {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #0b1f3a;
+  border-radius: 4px;
+  background: #fff;
+  color: #0b1f3a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.boton-panel:hover { background: #eef2f8; }
+
 /* Pestaña Ajustes */
 .seccion {
   margin: 14px 0 8px;

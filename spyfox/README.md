@@ -36,6 +36,8 @@ spyfox/
 ├── analyzer.js     → motor de reglas: analyzeEmail(datos) devuelve { score, level, reasons }; combinarConIA() suma la IA
 ├── styles.css      → estilos del chip, panel, resumen, aviso de enlace y de la etiqueta "Engaño" (todas las clases empiezan con "spyfox-")
 ├── popup.html/js/css → ventana del ícono: historial, reportados, contadores, KPIs de la comunidad y ajustes de IA
+├── panel.html/js/css → Panel institucional (demo): la visión del plan institucional con datos agregados, reportes en vivo sin contenido
+├── proceso.html/js/css → "Proceso en vivo": muestra paso a paso cómo se analiza cada correo
 ├── icons/          → íconos de 16, 48 y 128 px
 ├── preview.html    → solo desarrollo (no está en el manifest): Gmail simulado con los 3 niveles y la etiqueta "Engaño" para revisar el diseño; sírvela con `python -m http.server 8766 --bind 127.0.0.1` y abre `/preview.html`
 ├── test.html       → pruebas del analizador: 9 casos de reglas + 3 de combinación con IA
@@ -82,6 +84,31 @@ No pide `tabs` ni `<all_urls>`. **El contenido del correo nunca sale del equipo*
 2. Con la cuenta B (otro perfil), abre Gmail y el mismo correo: aparece "Reportado por 1 miembro…" (+25). Pulsa **Reportar a la comunidad**: queda confirmado.
 3. En la bandeja de cualquiera de las dos cuentas el remitente aparece con la etiqueta **Engaño** y atenuado (puede tardar hasta 1 minuto en actualizarse).
 4. Abre el popup → **Comunidad** para ver los KPIs.
+
+### Proceso en vivo
+
+Muestra **por dentro** cómo SpyFox revisa cada correo, para explicarlo en la presentación. Se abre desde el popup → **Ajustes** → **Ver proceso en vivo**. Pongan esa pestaña al lado de Gmail: al abrir un correo, la página avanza sola por 5 pasos:
+
+1. **Lee el correo:** nombre que muestra, dirección real, dominio (oficial o no), asunto, tamaño del texto y enlaces (lo que dicen y a dónde llevan).
+2. **Revisa las 8 reglas** (incluida la de la comunidad) una por una, con *Sí +puntos* o *No* y la explicación de cada señal encontrada.
+3. **Calcula el riesgo** de las reglas en una barra de 0 a 100 con las zonas verde, amarilla y roja.
+4. **Consulta a la IA local** en tiempo real, mostrando sus 7 pasos internos: elige el motor (Chrome u Ollama), verifica datos antes de preguntar (si el dominio es oficial y a dónde lleva cada enlace), arma las instrucciones (con el correo entre etiquetas `<correo>` para que no pueda darle órdenes), envía el correo exigiendo un formato fijo, espera la respuesta con un contador, revisa que la respuesta sea válida y la convierte en puntos. Al final muestra el veredicto, la confianza, las razones y cuánto tardó.
+5. **Decide y avisa:** suma reglas + IA y muestra el resultado final, igual al chip de Gmail.
+
+Las reglas tardan milisegundos; la página las muestra más lento a propósito para que el público las siga (selector **Velocidad**). **Repetir** vuelve a mostrar la animación del último correo.
+
+### Panel institucional (demo)
+
+Es la **visión del plan institucional**: lo que vería una universidad con datos **agregados** de los reportes de su comunidad (cuántos engaños, de qué tipo, desde qué dominios). Se abre desde el popup → **Ajustes** → **Para la presentación** → **Abrir panel institucional (demo)**.
+
+- Cada vez que alguien pulsa **"Reportar a la comunidad"** y el reporte llega a la red, aparece **al instante** en el panel, marcado como **En vivo** y **Nuevo**. Los indicadores y el gráfico se actualizan solos. Los reportes **nunca se envían a TICS ni a nadie** por correo.
+- Muestra indicadores, reportes por día, tipos de engaño, campañas, dominios más reportados y una tabla con buscador y filtros. Al hacer clic en un reporte se ven el remitente real, las señales, los dominios a los que llevan los enlaces y el historial.
+- **No se guarda el asunto ni el contenido del correo**: de cada reporte en vivo solo se guarda la ficha de la cuenta reportada (nombre y dirección del remitente, a quién suplanta), el tipo de engaño (calculado en el equipo al reportar), el puntaje, la opinión de la IA, las señales, los dominios de los enlaces y cuántos miembros lo reportaron. El detalle muestra "No se almacena el contenido del correo".
+- Los botones (bloquear, suspender cuenta, avisar a la comunidad, falso positivo) son **simulados**: solo cambian el estado en pantalla.
+- El resto de reportes son **datos de demostración** ficticios para que el panel no se vea vacío. **Borrar reportes en vivo** deja solo esos.
+- **Limitación:** los reportes en vivo se guardan en `chrome.storage` de ese navegador (clave `spyfoxPanelInstitucional`), así que el panel solo ve los reportes hechos en la misma computadora. Un panel real necesitaría un servidor que agregue los reportes de la organización.
+
+**Demo sugerida:** abre el panel en una pestaña y Gmail en otra; reporta un correo falso a la comunidad y vuelve al panel para verlo llegar.
 
 ### IA local gratuita (automática)
 
@@ -210,12 +237,14 @@ Cada regla suma **una sola vez** por correo. El puntaje se limita a 100 para mos
 | **+20** | **Acortador o IP** | El dominio del enlace es un acortador conocido (bit.ly, tinyurl, cutt.ly, t.co, goo.gl, rb.gy…) o una dirección numérica. | `bit.ly/xyz`, `http://190.12.45.8/login` |
 | **+15** | **Urgencia** | Frases como *urgente, inmediatamente, hasta las, último día, perderás, será suspendida, bloqueada, 24 horas*. | "hasta las 6 pm" |
 | **+25** | **Datos sensibles o dinero** | *contraseña, clave, usuario y contraseña, cédula, pago, transferencia, depósito, comprobante, datos bancarios…* | "enviar una foto de su cédula" |
-| **+50** | **Remitente reportado** | La dirección está en la lista de reportados (`chrome.storage.local`). | Tras pulsar "Reportar como falso" |
+| **+50** | **Remitente reportado** | La dirección está en la lista de reportados (`chrome.storage.local`). | Tras pulsar "Reportar a la comunidad" |
 | **+60 / +25** | **Reporte de la comunidad** | `datos.comunidad = {reportes, umbral}`: con `reportes ≥ umbral` suma +60 ("Confirmado como engaño por N miembros de tu organización"); con `1 ≤ reportes < umbral`, +25 ("Reportado por N miembro(s) de tu organización, pendiente de confirmación"); con 0 o sin dato, nada. | Otros miembros de tu organización reportaron al remitente |
 | **+40** | **IA: phishing** | La IA local responde "phishing" con 60 % de confianza o más. | Correo bien escrito que suplanta a un docente sin palabras clave |
 | **+20** | **IA: sospechoso** | "phishing" con menos de 60 %, o "sospechoso" con 60 % o más. | |
 | **+10** | **IA: duda** | "sospechoso" con menos de 60 %. | |
 | 0 | **IA: seguro** | No suma ni resta. | |
+
+Cada motivo lleva el nombre de su regla (`regla`, una clave de `PUNTOS`, o `IA`), que usa la página "Proceso en vivo".
 
 Las palabras se comparan como **palabras completas**: "pago" no se activa con "pagoda", ni "clave" con "clavel".
 
@@ -230,6 +259,9 @@ Las palabras se comparan como **palabras completas**: "pago" no se activa con "p
 | `spyfoxIA` | Ajustes de la IA: activada o no, y modelo de Ollama |
 | `spyfoxCuenta` | Cuenta de Gmail detectada y su organización: `{ email, org }` |
 | `spyfoxResumenVisto` | Claves de correos rojos cuyo resumen automático ya se mostró (lista acotada a 500), para abrirlo una sola vez por correo |
+| `spyfoxPanelInstitucional` | Reportes de la comunidad que muestra el Panel institucional (máximo 50): id, remitente, tipo de engaño, puntaje, señales, dominios de los enlaces y nº de reportes. **Sin asunto ni contenido del correo** |
+| `spyfoxProceso` | Paso a paso del último correo analizado (lo dibuja proceso.html) |
+| `spyfoxInstalado` | Marca que pone background.js al instalar la extensión (la usa proceso.html para saber si está conectada) |
 
 Para borrar todo: popup → **Borrar historial y contadores**, o quitar la extensión.
 

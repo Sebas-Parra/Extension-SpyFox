@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpyFox · Proceso en vivo</title>
+<!--
+  Página "Proceso en vivo": muestra paso a paso cómo SpyFox analiza el último
+  correo abierto en Gmail. content.js publica cada paso en chrome.storage
+  (clave spyfoxProceso) y esta página lo dibuja animado mientras ocurre.
+  Pensada para proyectarla al lado de Gmail durante la presentación.
+-->
+<link rel="stylesheet" href="proceso.css">
+</head>
+<body>
+
+<header class="barra">
+  <img src="icons/icon48.png" alt="" width="32" height="32">
+  <div>
+    <h1>SpyFox · Proceso en vivo</h1>
+    <div class="sub">Así revisa SpyFox cada correo que abres en Gmail</div>
+  </div>
+  <div class="derecha">
+    <span class="estado-general" id="estado-general">Esperando un correo</span>
+    <label class="velocidad">
+      Velocidad
+      <select id="velocidad">
+        <option value="0.4">Rápida</option>
+        <option value="1" selected>Normal</option>
+        <option value="2">Lenta</option>
+      </select>
+    </label>
+    <button type="button" class="boton" id="btn-repetir" disabled>Repetir</button>
+  </div>
+</header>
+
+<div class="vacio" id="vacio">
+  <div class="vacio-icono" data-icono="mail"></div>
+  <h2>Abre un correo en Gmail</h2>
+  <p>Deja esta pestaña al lado de Gmail y mira cómo SpyFox revisa el correo.</p>
+  <p class="conexion" id="conexion" hidden></p>
+</div>
+
+<nav class="riel" id="riel" aria-label="Avance del análisis" hidden></nav>
+
+<main class="rejilla" id="rejilla" hidden>
+  <div class="columna">
+    <section class="paso" id="paso-1" data-estado="espera">
+      <header>
+        <span class="n" data-icono="mail"></span>
+        <div class="titulos"><h2><span class="num-paso">1</span>Lee el correo</h2><p>Lo que ves frente a lo que es</p></div>
+        <span class="estado-paso"></span>
+      </header>
+      <div class="contenido" id="c-1"></div>
+    </section>
+
+    <section class="paso" id="paso-2" data-estado="espera">
+      <header>
+        <span class="n" data-icono="shield"></span>
+        <div class="titulos"><h2><span class="num-paso">2</span>Revisa 8 señales</h2><p>Cada señal encontrada suma puntos</p></div>
+        <span class="estado-paso"></span>
+      </header>
+      <div class="contenido" id="c-2"></div>
+    </section>
+  </div>
+
+  <div class="columna">
+    <section class="paso" id="paso-3" data-estado="espera">
+      <header>
+        <span class="n" data-icono="gauge"></span>
+        <div class="titulos"><h2><span class="num-paso">3</span>Mide el riesgo</h2><p>De 0 a 100</p></div>
+        <span class="estado-paso"></span>
+      </header>
+      <div class="contenido" id="c-3"></div>
+    </section>
+
+    <section class="paso" id="paso-4" data-estado="espera">
+      <header>
+        <span class="n" data-icono="cpu"></span>
+        <div class="titulos"><h2><span class="num-paso">4</span>Pregunta a la IA local</h2><p>Sin salir de esta computadora</p></div>
+        <span class="estado-paso"></span>
+      </header>
+      <div class="contenido" id="c-4"></div>
+    </section>
+
+    <section class="paso" id="paso-5" data-estado="espera">
+      <header>
+        <span class="n" data-icono="semaforo"></span>
+        <div class="titulos"><h2><span class="num-paso">5</span>Decide y avisa</h2><p>Reglas + IA</p></div>
+        <span class="estado-paso"></span>
+      </header>
+      <div class="contenido" id="c-5"></div>
+    </section>
+  </div>
+</main>
+
+<script src="analyzer.js"></script>
+<script src="proceso.js"></script>
+</body>
+</html>
