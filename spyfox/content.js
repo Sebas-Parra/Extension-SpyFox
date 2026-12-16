@@ -11,9 +11,14 @@
  *   3. De cada correo extraemos: nombre visible, dirección real,
  *      asunto, texto y enlaces.
  *   4. Llamamos a analyzeEmail() (analyzer.js) -> puntaje y nivel al instante.
- *   5. Insertamos el banner (consola de seguridad) encima del cuerpo.
+ *   5. Insertamos un CHIP compacto en la cabecera del mensaje, junto al
+ *      remitente (nunca empuja el cuerpo). Al pulsarlo se abre el panel de
+ *      detalle (consola de seguridad) flotante. Si el correo es rojo, una
+ *      sola vez por correo se abre un resumen y, mientras sea rojo, los
+ *      enlaces del cuerpo piden confirmación. Si Gmail no ofrece la
+ *      cabecera, el chip va en una tira de una línea sobre el cuerpo.
  *   6. Automáticamente pedimos a la IA local (background.js) una segunda
- *      opinión; cuando responde, se suma al puntaje y el banner se actualiza.
+ *      opinión; cuando responde, se suma al puntaje y el chip se actualiza.
  *   7. Guardamos el resultado en el historial (chrome.storage.local).
  *   8. Red comunitaria: la organización es el dominio de la cuenta de Gmail
  *      abierta. Se consulta cuántos miembros reportaron al remitente; al
@@ -39,18 +44,20 @@
     reportados: 'spyfoxReportados',   // remitentes reportados como falsos
     contadores: 'spyfoxContadores',   // { analizados, sospechosos }
     vistos: 'spyfoxVistos',           // [[clave, nivel], ...] para no contar dos veces
-    cuenta: 'spyfoxCuenta'            // { email, org } de la cuenta de Gmail abierta
+    cuenta: 'spyfoxCuenta',           // { email, org } de la cuenta de Gmail abierta
+    resumenVisto: 'spyfoxResumenVisto' // [clave, ...] correos rojos cuyo resumen ya se mostró
   };
   const ORG_POR_DEFECTO = 'espe.edu.ec';
   const RECARGA_CONFIRMADOS_MS = 60000;
   const MAX_HISTORIAL = 20;
   const MAX_VISTOS = 1000;
+  const MAX_RESUMENES = 500;
   const ESPERA_MS = 300; // espera tras el último cambio del HTML antes de analizar
 
   const TITULOS = {
     verde: 'Correo confiable',
     amarillo: 'Revisa con cuidado',
-    rojo: 'Posible correo falso'
+    rojo: 'Posible engaño'
   };
 
   // Selectores de Gmail (si Gmail cambia su HTML, solo hay que tocar aquí)
@@ -71,6 +78,9 @@
   let confirmados = new Set();         // huellas confirmadas como Engaño en la org
   let confirmadosHasta = 0;
   const cache = new Map();             // clave del correo -> { datos, reglas, ia }
+  const resumenVisto = new Set();      // claves de correos rojos con resumen ya mostrado
+  let abierto = null;                  // superpuesto abierto: { tipo: 'panel'|'resumen', clave, chip, nodo }
+  let modal = null;                    // diálogo de enlace abierto: { fondo, enlace }
   let temporizador = null;
   let observador = null;
 
@@ -133,7 +143,7 @@
 
     // Remitente: el atributo "email" tiene la dirección REAL,
     // el texto/atributo "name" es solo el nombre que eligió quien envía.
-    const elRemitente = mensaje.querySelector(SEL.remitente);
+    const elRemitente = mensaje.querySelector(SEL.remitente) || mensaje.querySelector('[email]');
     if (!elRemitente) return null;
     const email = (elRemitente.getAttribute('email') || '').trim().toLowerCase();
     if (!email) return null;
@@ -221,7 +231,7 @@
     cambios[CLAVES.cuenta] = { email: miCuenta, org: org };
     guardar(cambios);
     enviarBG({ tipo: 'comunidad-registrar', org: org, usuario: miCuenta });
-    refrescarBanners();
+    refrescarChips();
     cache.forEach(function (entrada) { if (!entrada.comunidad) consultarComunidad(entrada); });
   }
 
@@ -339,16 +349,19 @@
     }
   }
 
-  /** Vuelve a dibujar en pantalla los banners de un correo (si están visibles) */
+  /** Vuelve a dibujar los chips de un correo y su panel si está abierto */
   function redibujar(entrada, mensajeExtra) {
-    document.querySelectorAll('.spyfox-banner[data-spyfox-clave="' +
-        CSS.escape(entrada.datos.clave) + '"]').forEach(function (banner) {
-      banner.replaceWith(crearBanner(entrada, mensajeExtra));
+    if (mensajeExtra !== undefined) entrada.aviso = mensajeExtra;
+    document.querySelectorAll('.spyfox-chip[data-spyfox-clave="' +
+        CSS.escape(entrada.datos.clave) + '"]').forEach(function (chip) {
+      pintarChip(chip, entrada);
     });
+    if (abierto && abierto.clave === entrada.datos.clave) refrescarSuperpuesto(entrada);
+    evaluarResumen(entrada);
   }
 
 
-  // ===== Interfaz: el banner ===============================================
+  // ===== Interfaz: chip, panel, resumen y aviso de enlace ==============================================
 
   /** Atajo para crear elementos: el('div', 'spyfox-x', 'texto') */
   function el(etiqueta, clase, texto) {
@@ -373,7 +386,7 @@
     return nodo;
   }
 
-  /** Dibuja un icono decorativo: 'rojo' | 'amarillo' | 'verde' | 'x' | 'escudo' */
+  /** Dibuja un icono decorativo: 'rojo' | 'amarillo' | 'verde' | 'x' | 'escudo' | 'usuarios' */
   function icono(nombre, clase) {
     const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
     svg.setAttribute('class', 'spyfox-ic' + (clase ? ' ' + clase : ''));
@@ -390,6 +403,11 @@
     } else if (nombre === 'x') {
       svg.appendChild(svgEl('path', { d: 'm6 6 12 12M18 6 6 18', stroke: 'currentColor',
         'stroke-width': '2.6', 'stroke-linecap': 'round', fill: 'none' }));
+    } else if (nombre === 'usuarios') {
+      svg.appendChild(svgEl('circle', { cx: '9', cy: '8', r: '3.5', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', { d: 'M2 20c0-4 3-6 7-6s7 2 7 6z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('circle', { cx: '17', cy: '9', r: '2.5', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', { d: 'M17 14c3 0 5 1.6 5 5h-4.5c0-2-.6-3.6-2-4.6z', fill: 'currentColor' }));
     } else { // escudo
       svg.appendChild(svgEl('path', { d: 'M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z', fill: 'currentColor' }));
       svg.appendChild(svgEl('path', { d: 'm8.5 12 2.5 2.5 4.5-5', fill: 'none', stroke: '#fff',
@@ -400,7 +418,7 @@
 
   const ETIQUETA_RIESGO = { rojo: 'RIESGO ALTO', amarillo: 'RIESGO MEDIO', verde: 'RIESGO BAJO' };
 
-  /** Sección "Análisis de IA" dentro del banner */
+  /** Sección "Análisis de IA" dentro del panel */
   function crearSeccionIA(ia) {
     if (!ia || ia.estado === 'desactivada') return null;
     const seccion = el('div', 'spyfox-ia');
@@ -451,26 +469,26 @@
     return 'Sin reportes de tu organización por ahora.';
   }
 
-  function crearBanner(entrada, mensajeExtra) {
-    const datos = entrada.datos;
-    const resultado = resultadoDe(entrada);
-    const nivel = resultado.level;
-    const banner = el('section', 'spyfox-banner spyfox-' + nivel);
-    banner.setAttribute('role', nivel === 'verde' ? 'status' : 'alert');
-    banner.setAttribute('aria-label', 'Análisis de SpyFox: ' + TITULOS[nivel]);
-    banner.dataset.spyfoxClave = datos.clave;
-    banner.dataset.spyfoxScore = String(resultado.score);
+  const ID_OV = 'spyfox-ov';
+  const ID_TITULO = 'spyfox-ov-titulo';
 
-    // --- Franja azul marino: nivel (icono + texto), título y puntaje ---
+  function tituloDe(nivel, confirmado) {
+    return confirmado ? 'Engaño confirmado' : TITULOS[nivel];
+  }
+
+  /** Franja azul marino (nivel, título, puntaje) y medidor; se añaden a `nodo` */
+  function crearCabecera(nodo, resultado, confirmado) {
+    const nivel = resultado.level;
     const cabecera = el('div', 'spyfox-cabecera');
 
     const insignia = el('span', 'spyfox-insignia');
-    insignia.appendChild(icono(nivel));
-    insignia.appendChild(document.createTextNode(ETIQUETA_RIESGO[nivel]));
+    insignia.appendChild(icono(confirmado ? 'usuarios' : nivel));
+    insignia.appendChild(document.createTextNode(confirmado ? 'CONFIRMADO' : ETIQUETA_RIESGO[nivel]));
     cabecera.appendChild(insignia);
 
     const textos = el('div', 'spyfox-cab-textos');
-    const titulo = el('div', 'spyfox-titulo', TITULOS[nivel]);
+    const titulo = el('div', 'spyfox-titulo', tituloDe(nivel, confirmado));
+    titulo.id = ID_TITULO;
     titulo.setAttribute('role', 'heading');
     titulo.setAttribute('aria-level', '3');
     textos.appendChild(titulo);
@@ -484,7 +502,7 @@
     cifra.appendChild(el('small', '', '/100'));
     puntaje.appendChild(cifra);
     cabecera.appendChild(puntaje);
-    banner.appendChild(cabecera);
+    nodo.appendChild(cabecera);
 
     // Medidor: el relleno mide lo mismo que el puntaje
     const medidor = el('div', 'spyfox-medidor');
@@ -493,8 +511,50 @@
     const relleno = el('i');
     relleno.style.width = Math.max(0, Math.min(100, resultado.score)) + '%';
     medidor.appendChild(relleno);
-    banner.appendChild(medidor);
+    nodo.appendChild(medidor);
+  }
 
+  /** Pie con botones y línea de estado. acciones: [{ id, texto, principal, desactivado, hacer }] */
+  function crearPie(entrada, resultado, acciones) {
+    const pie = el('div', 'spyfox-pie');
+    const fila = el('div', 'spyfox-acciones');
+    acciones.forEach(function (a) {
+      const boton = el('button', 'spyfox-boton ' + (a.principal ? 'spyfox-boton-reportar' : 'spyfox-boton-ocultar'), a.texto);
+      boton.type = 'button';
+      boton.disabled = !!a.desactivado;
+      boton.dataset.spyfoxAccion = a.id;
+      boton.addEventListener('click', a.hacer);
+      fila.appendChild(boton);
+    });
+    pie.appendChild(fila);
+    const aviso = el('p', 'spyfox-aviso', entrada.aviso ||
+      (resultado.reportado ? 'Ya reportaste este remitente.' : 'Aún no has reportado este correo.'));
+    aviso.setAttribute('role', 'status');
+    pie.appendChild(aviso);
+    return pie;
+  }
+
+  function accionReportar(entrada, resultado) {
+    return {
+      id: 'reportar', principal: true, desactivado: resultado.reportado,
+      texto: resultado.reportado ? 'Reportado a la comunidad' : 'Reportar a la comunidad',
+      hacer: function (ev) { ev.currentTarget.disabled = true; reportarALaComunidad(entrada); }
+    };
+  }
+
+  /** Panel de detalle (escena E): flotante, con cuerpo desplazable */
+  function crearPanel(entrada) {
+    const datos = entrada.datos;
+    const resultado = resultadoDe(entrada);
+    const nivel = resultado.level;
+    const confirmado = esConfirmado(entrada, resultado);
+    const nodo = el('section', 'spyfox-ov spyfox-panel spyfox-' + nivel + (confirmado ? ' spyfox-confirmado' : ''));
+    nodo.id = ID_OV;
+    nodo.setAttribute('role', 'dialog');
+    nodo.setAttribute('aria-labelledby', ID_TITULO);
+    nodo.tabIndex = -1;
+    nodo.dataset.spyfoxClave = datos.clave;
+    crearCabecera(nodo, resultado, confirmado);
     const cuerpo = el('div', 'spyfox-cuerpo');
 
     // --- Remitente: la dirección real siempre visible y grande ---
@@ -551,39 +611,60 @@
     }
 
     // --- Pie: acciones y firma ---
-    const pie = el('div', 'spyfox-pie');
-    const acciones = el('div', 'spyfox-acciones');
-
-    const botonReportar = el('button', 'spyfox-boton spyfox-boton-reportar',
-      resultado.reportado ? 'Reportado a la comunidad' : 'Reportar a la comunidad');
-    botonReportar.type = 'button';
-    botonReportar.disabled = resultado.reportado;
-    botonReportar.addEventListener('click', function () {
-      botonReportar.disabled = true;
-      reportarALaComunidad(entrada);
-    });
-    acciones.appendChild(botonReportar);
-
-    const cerrar = el('button', 'spyfox-boton spyfox-boton-ocultar', 'Ocultar aviso');
-    cerrar.type = 'button';
-    cerrar.addEventListener('click', function () {
-      const cuerpoCorreo = banner.nextElementSibling;
-      if (cuerpoCorreo && cuerpoCorreo.dataset) cuerpoCorreo.dataset.spyfox = 'cerrado';
-      banner.remove();
-    });
-    acciones.appendChild(cerrar);
-    pie.appendChild(acciones);
-
-    const aviso = el('p', 'spyfox-aviso', mensajeExtra ||
-      (resultado.reportado ? 'Ya reportaste este remitente.' : 'Aún no has reportado este correo.'));
-    aviso.setAttribute('role', 'status');
-    pie.appendChild(aviso);
-
+    nodo.appendChild(cuerpo);
+    const pie = crearPie(entrada, resultado, [
+      accionReportar(entrada, resultado),
+      { id: 'cerrar', texto: 'Cerrar', hacer: function () { cerrarSuperpuesto(true); } }
+    ]);
     pie.appendChild(el('p', 'spyfox-firma', 'SpyFox · el contenido no sale de este equipo'));
-    cuerpo.appendChild(pie);
-    banner.appendChild(cuerpo);
+    nodo.appendChild(pie);
+    return nodo;
+  }
 
-    return banner;
+  /** Resumen automático de un correo rojo (escena D): veredicto y 3 motivos principales */
+  function crearResumen(entrada) {
+    const resultado = resultadoDe(entrada);
+    const confirmado = esConfirmado(entrada, resultado);
+    const nodo = el('section', 'spyfox-ov spyfox-resumen spyfox-rojo' + (confirmado ? ' spyfox-confirmado' : ''));
+    nodo.id = ID_OV;
+    nodo.setAttribute('role', 'alertdialog');
+    nodo.setAttribute('aria-labelledby', ID_TITULO);
+    nodo.setAttribute('aria-describedby', ID_OV + '-desc');
+    nodo.tabIndex = -1;
+    nodo.dataset.spyfoxClave = entrada.datos.clave;
+    crearCabecera(nodo, resultado, confirmado);
+
+    const cuerpo = el('div', 'spyfox-cuerpo');
+    const veredicto = el('p', 'spyfox-veredicto');
+    veredicto.id = ID_OV + '-desc';
+    veredicto.appendChild(el('strong', '', confirmado
+      ? 'Tu organización confirmó este engaño. '
+      : 'Este correo parece un engaño. '));
+    veredicto.appendChild(document.createTextNode('No ingreses datos ni abras enlaces.'));
+    cuerpo.appendChild(veredicto);
+
+    const principales = resultado.reasons.slice().sort(function (a, b) { return b.puntos - a.puntos; }).slice(0, 3);
+    if (principales.length) {
+      cuerpo.appendChild(el('div', 'spyfox-seccion', 'Principales motivos'));
+      const lista = el('ol', 'spyfox-principales');
+      principales.forEach(function (r) {
+        const li = el('li');
+        li.appendChild(el('span', 'spyfox-razon', r.texto));
+        li.appendChild(el('b', 'spyfox-pts', '+' + r.puntos));
+        lista.appendChild(li);
+      });
+      cuerpo.appendChild(lista);
+    }
+    nodo.appendChild(cuerpo);
+    nodo.appendChild(crearPie(entrada, resultado, [
+      accionReportar(entrada, resultado),
+      { id: 'detalle', texto: 'Ver detalle', hacer: function () {
+        const chip = abierto && abierto.chip;
+        if (chip) abrirSuperpuesto(chip, entrada, 'panel', false);
+      } },
+      { id: 'cerrar', texto: 'Entendido', hacer: function () { cerrarSuperpuesto(true); } }
+    ]));
+    return nodo;
   }
 
   /** Recalcula las reglas de un correo (p. ej. tras reportarlo) y redibuja */
@@ -593,10 +674,402 @@
     registrarEnHistorial(entrada.datos, resultadoDe(entrada));
   }
 
-  function insertarBanner(cuerpo, entrada) {
-    const anterior = cuerpo.previousElementSibling;
-    if (anterior && anterior.classList.contains('spyfox-banner')) anterior.remove();
-    cuerpo.parentNode.insertBefore(crearBanner(entrada), cuerpo);
+  // ----- Chip en la cabecera del mensaje -----
+
+  /** Rojo y confirmado por la comunidad (mismo criterio que textoComunidad) */
+  function esConfirmado(entrada, resultado) {
+    const c = entrada.comunidad;
+    if (!c || resultado.level !== 'rojo') return false;
+    const n = Math.floor(Number(c.reportes)) || 0;
+    const umbral = Math.floor(Number(c.umbral)) || 0;
+    return n >= 1 && n >= umbral;
+  }
+
+  /** Qué muestra el chip: estado, texto visible (siempre con icono) y nombre accesible */
+  function vistaChip(entrada) {
+    const r = resultadoDe(entrada);
+    const puntaje = 'puntaje ' + r.score + ' de 100';
+    const pendiente = entrada.ia && entrada.ia.estado === 'pendiente';
+    if (pendiente && r.level !== 'rojo') {
+      return { estado: 'analizando', icono: null, texto: 'Analizando…',
+        nombre: 'SpyFox: analizando con IA local, ' + puntaje + ' provisional' };
+    }
+    if (esConfirmado(entrada, r)) {
+      return { estado: 'confirmado', icono: 'usuarios', texto: 'Engaño confirmado',
+        nombre: 'SpyFox: engaño confirmado por tu organización, ' + puntaje };
+    }
+    if (r.level === 'rojo') {
+      return { estado: 'rojo', icono: 'rojo', texto: 'Posible engaño · ' + r.score,
+        nombre: 'SpyFox: posible engaño, ' + puntaje };
+    }
+    if (r.level === 'amarillo') {
+      return { estado: 'amarillo', icono: 'amarillo', texto: 'Revisar · ' + r.score,
+        nombre: 'SpyFox: revisar con cuidado, ' + puntaje };
+    }
+    return { estado: 'verde', icono: 'escudo', texto: 'Confiable',
+      nombre: 'SpyFox: correo confiable, ' + puntaje };
+  }
+
+  /** Actualiza el chip en el mismo elemento (conserva el foco); no toca el DOM si nada cambió */
+  function pintarChip(chip, entrada) {
+    const v = vistaChip(entrada);
+    const firma = v.estado + '|' + v.texto + '|' + v.nombre;
+    if (chip.dataset.spyfoxVista === firma) return;
+    chip.dataset.spyfoxVista = firma;
+    chip.className = 'spyfox-chip spyfox-chip-' + v.estado;
+    chip.setAttribute('aria-label', v.nombre + '. Abrir detalle');
+    let marca;
+    if (v.icono) {
+      marca = icono(v.icono);
+    } else {
+      marca = el('span', 'spyfox-giro');
+      marca.setAttribute('aria-hidden', 'true');
+    }
+    chip.replaceChildren(marca, el('span', 'spyfox-chip-texto', v.texto));
+  }
+
+  function crearChip() {
+    const chip = el('button', 'spyfox-chip');
+    chip.type = 'button';
+    chip.setAttribute('aria-haspopup', 'dialog');
+    chip.setAttribute('aria-expanded', 'false');
+    chip.addEventListener('click', function (ev) {
+      // Gmail abre/cierra el mensaje al pulsar su cabecera: aquí no debe pasar
+      ev.preventDefault();
+      ev.stopPropagation();
+      const entrada = cache.get(chip.dataset.spyfoxClave);
+      if (!entrada) return;
+      if (abierto && abierto.chip === chip && abierto.tipo === 'panel') cerrarSuperpuesto(true);
+      else abrirSuperpuesto(chip, entrada, 'panel', false);
+    });
+    chip.addEventListener('keydown', function (ev) { ev.stopPropagation(); }); // atajos de Gmail
+    return chip;
+  }
+
+  function mensajeDe(cuerpo) {
+    return cuerpo.closest(SEL.mensaje) || cuerpo.closest('[role="listitem"]');
+  }
+
+  /**
+   * Deja un único chip por mensaje: justo después del remitente (span.gD).
+   * Si no hay cabecera, va en una tira de una línea sobre el cuerpo.
+   */
+  function colocarChip(cuerpo, entrada) {
+    const mensaje = mensajeDe(cuerpo);
+    if (!mensaje) return;
+    let chip = mensaje.querySelector('.spyfox-chip');
+    if (!chip) chip = crearChip();
+    chip.dataset.spyfoxClave = entrada.datos.clave;
+    pintarChip(chip, entrada);
+
+    const ancla = mensaje.querySelector(SEL.remitente);
+    let tira = mensaje.querySelector('.spyfox-tira');
+    if (ancla) {
+      if (ancla.nextElementSibling !== chip) ancla.insertAdjacentElement('afterend', chip);
+      if (tira) tira.remove();
+    } else {
+      if (!tira) {
+        tira = el('div', 'spyfox-tira');
+        cuerpo.parentNode.insertBefore(tira, cuerpo);
+      }
+      if (chip.parentNode !== tira) tira.insertBefore(chip, tira.firstChild);
+      if (tira.childElementCount < 2) tira.appendChild(el('span', 'spyfox-tira-texto', 'Protección de SpyFox'));
+    }
+  }
+
+  // ----- Superpuestos: panel de detalle y resumen -----
+
+  function sinFoco() {
+    const a = document.activeElement;
+    return !a || a === document.body || a === document.documentElement;
+  }
+
+  function abrirSuperpuesto(chip, entrada, tipo, automatico) {
+    cerrarSuperpuesto(false);
+    cerrarModal(false);
+    const nodo = tipo === 'resumen' ? crearResumen(entrada) : crearPanel(entrada);
+    document.body.appendChild(nodo);
+    abierto = { tipo: tipo, clave: entrada.datos.clave, chip: chip, nodo: nodo };
+    chip.setAttribute('aria-expanded', 'true');
+    chip.setAttribute('aria-controls', nodo.id);
+    posicionarSuperpuesto();
+    window.addEventListener('scroll', posicionarSuperpuesto, true);
+    window.addEventListener('resize', posicionarSuperpuesto);
+    if (!automatico) {
+      nodo.focus({ preventScroll: true });
+    } else if (sinFoco()) {
+      // Solo si la persona no estaba enfocando otra cosa
+      const entendido = nodo.querySelector('[data-spyfox-accion="cerrar"]');
+      (entendido || nodo).focus({ preventScroll: true });
+    }
+  }
+
+  function cerrarSuperpuesto(devolverFoco) {
+    if (!abierto) return;
+    const a = abierto;
+    abierto = null;
+    a.nodo.remove();
+    a.chip.setAttribute('aria-expanded', 'false');
+    a.chip.removeAttribute('aria-controls');
+    window.removeEventListener('scroll', posicionarSuperpuesto, true);
+    window.removeEventListener('resize', posicionarSuperpuesto);
+    if (devolverFoco && a.chip.isConnected) a.chip.focus({ preventScroll: true });
+  }
+
+  /** Bajo el chip; si no cabe, encima; siempre dentro de la ventana */
+  function posicionarSuperpuesto() {
+    if (!abierto) return;
+    if (!abierto.chip.isConnected) { cerrarSuperpuesto(false); return; }
+    const r = abierto.chip.getBoundingClientRect();
+    const nodo = abierto.nodo;
+    const ancho = nodo.offsetWidth;
+    const alto = nodo.offsetHeight;
+    const vw = document.documentElement.clientWidth;
+    const vh = window.innerHeight;
+    const izquierda = Math.max(8, Math.min(r.left, vw - ancho - 8));
+    let arriba = r.bottom + 6;
+    if (arriba + alto > vh - 8) {
+      const encima = r.top - 6 - alto;
+      arriba = encima >= 8 ? encima : Math.max(8, vh - 8 - alto);
+    }
+    nodo.style.left = Math.round(izquierda) + 'px';
+    nodo.style.top = Math.round(arriba) + 'px';
+  }
+
+  /** Reconstruye el superpuesto abierto con los datos nuevos (IA, comunidad, reporte) */
+  function refrescarSuperpuesto(entrada) {
+    if (!abierto) return;
+    if (abierto.tipo === 'resumen' && resultadoDe(entrada).level !== 'rojo') {
+      cerrarSuperpuesto(false);
+      return;
+    }
+    const viejo = abierto.nodo;
+    const habiaFoco = viejo.contains(document.activeElement);
+    const accion = habiaFoco && document.activeElement.dataset
+      ? document.activeElement.dataset.spyfoxAccion : null;
+    const cuerpoViejo = viejo.querySelector('.spyfox-cuerpo');
+    const desplazado = cuerpoViejo ? cuerpoViejo.scrollTop : 0;
+    const nuevo = abierto.tipo === 'resumen' ? crearResumen(entrada) : crearPanel(entrada);
+    viejo.replaceWith(nuevo);
+    abierto.nodo = nuevo;
+    abierto.chip.setAttribute('aria-controls', nuevo.id);
+    const cuerpoNuevo = nuevo.querySelector('.spyfox-cuerpo');
+    if (cuerpoNuevo) cuerpoNuevo.scrollTop = desplazado;
+    posicionarSuperpuesto();
+    if (habiaFoco) {
+      const destino = accion && nuevo.querySelector('[data-spyfox-accion="' + accion + '"]:not(:disabled)');
+      (destino || nuevo).focus({ preventScroll: true });
+    }
+  }
+
+  // ----- Resumen de correos rojos: una sola vez por correo -----
+
+  function marcarResumenVisto(clave) {
+    if (resumenVisto.has(clave)) return;
+    resumenVisto.add(clave);
+    if (resumenVisto.size > MAX_RESUMENES) resumenVisto.delete(resumenVisto.values().next().value);
+    return enFila(async function () {
+      const r = await leer(CLAVES.resumenVisto);
+      let lista = Array.isArray(r[CLAVES.resumenVisto]) ? r[CLAVES.resumenVisto] : [];
+      if (lista.indexOf(clave) === -1) lista.push(clave);
+      lista = lista.slice(-MAX_RESUMENES);
+      const cambios = {};
+      cambios[CLAVES.resumenVisto] = lista;
+      await guardar(cambios);
+    });
+  }
+
+  async function cargarResumenVisto() {
+    const r = await leer(CLAVES.resumenVisto);
+    (Array.isArray(r[CLAVES.resumenVisto]) ? r[CLAVES.resumenVisto] : []).forEach(function (c) {
+      resumenVisto.add(String(c));
+    });
+  }
+
+  /** Abre el resumen si el correo es rojo y aún no se mostró (también si la IA lo sube a rojo) */
+  function evaluarResumen(entrada) {
+    const clave = entrada.datos.clave;
+    if (resumenVisto.has(clave)) return;
+    if (resultadoDe(entrada).level !== 'rojo') return;
+    if (modal) return;
+    if (abierto) {
+      // Si ya está mirando el detalle de este correo, no hace falta el resumen
+      if (abierto.clave === clave) marcarResumenVisto(clave);
+      return;
+    }
+    const chip = Array.from(document.querySelectorAll('.spyfox-chip[data-spyfox-clave="' +
+      CSS.escape(clave) + '"]')).find(function (c) { return c.isConnected && c.getClientRects().length; });
+    if (!chip) return;
+    marcarResumenVisto(clave);
+    abrirSuperpuesto(chip, entrada, 'resumen', true);
+  }
+
+  // ----- Aviso al pulsar enlaces de un correo rojo -----
+
+  /** Si Gmail envolvió el enlace en google.com/url?q=..., devuelve el destino verdadero */
+  function urlDestino(href) {
+    try {
+      const u = new URL(href);
+      if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && u.pathname === '/url') {
+        return u.searchParams.get('q') || u.searchParams.get('url') || href;
+      }
+    } catch (e) { /* href inválido: se usa tal cual */ }
+    return href;
+  }
+
+  /** "https://www.Ejemplo.com/x" -> "ejemplo.com" ('' si no es http/https) */
+  function hostDe(url) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      return u.hostname.toLowerCase().replace(/^www\./, '');
+    } catch (e) { return ''; }
+  }
+
+  /** Dominio que el texto del enlace aparenta ('' si el texto no parece una dirección) */
+  function hostDeTexto(texto) {
+    const t = String(texto || '').trim().toLowerCase();
+    if (!t || /\s/.test(t) || t.indexOf('@') !== -1) return '';
+    if (!/^(https?:\/\/|www\.)/.test(t) && !/^([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/.test(t)) return '';
+    return hostDe(/^https?:\/\//.test(t) ? t : 'https://' + t);
+  }
+
+  /** Datos del enlace si el evento cae sobre un enlace de un correo analizado en rojo; si no, null */
+  function enlaceEnRojo(ev) {
+    if (!extensionViva() || !(ev.target instanceof Element)) return null;
+    const enlace = ev.target.closest('a[href]');
+    if (!enlace) return null;
+    const cuerpo = enlace.closest(SEL.cuerpo + '[data-spyfox-clave]');
+    if (!cuerpo) return null;
+    const entrada = cache.get(cuerpo.dataset.spyfoxClave);
+    if (!entrada || resultadoDe(entrada).level !== 'rojo') return null;
+    const destino = urlDestino(enlace.href);
+    const host = hostDe(destino);
+    if (!host) return null; // mailto:, tel:, etc.
+    return { enlace: enlace, destino: destino, host: host };
+  }
+
+  function mostrarModalEnlace(datos) {
+    cerrarSuperpuesto(false);
+    cerrarModal(false);
+    const enlace = datos.enlace;
+    const texto = (enlace.innerText || enlace.textContent || '').trim();
+    const aparente = hostDeTexto(texto) || org;
+
+    const fondo = el('div', 'spyfox-modal-fondo');
+    const dlg = el('div', 'spyfox-modal spyfox-rojo');
+    dlg.setAttribute('role', 'alertdialog');
+    dlg.setAttribute('aria-modal', 'true');
+    dlg.setAttribute('aria-labelledby', 'spyfox-modal-titulo');
+    dlg.setAttribute('aria-describedby', 'spyfox-modal-desc');
+    dlg.tabIndex = -1;
+
+    const cabecera = el('div', 'spyfox-cabecera spyfox-cabecera-modal');
+    const insignia = el('span', 'spyfox-insignia');
+    insignia.appendChild(icono('rojo'));
+    insignia.appendChild(document.createTextNode('ENLACE PELIGROSO'));
+    cabecera.appendChild(insignia);
+    const titulo = el('div', 'spyfox-titulo', datos.host === aparente
+      ? 'Este enlace está en un correo marcado como posible engaño'
+      : 'Este enlace lleva a ' + datos.host + ', no a ' + aparente);
+    titulo.id = 'spyfox-modal-titulo';
+    titulo.setAttribute('role', 'heading');
+    titulo.setAttribute('aria-level', '2');
+    cabecera.appendChild(titulo);
+    dlg.appendChild(cabecera);
+
+    const explicacion = el('p', 'spyfox-modal-texto',
+      'El correo fue marcado como posible engaño. Revisa a dónde irías realmente antes de continuar.');
+    explicacion.id = 'spyfox-modal-desc';
+    dlg.appendChild(explicacion);
+
+    const comparar = el('dl', 'spyfox-comparar');
+    comparar.appendChild(el('dt', '', 'Texto mostrado'));
+    comparar.appendChild(el('dd', '', texto || '(sin texto)'));
+    comparar.appendChild(el('dt', '', 'Destino real'));
+    comparar.appendChild(el('dd', 'spyfox-destino', datos.destino));
+    dlg.appendChild(comparar);
+
+    const pie = el('div', 'spyfox-pie');
+    const fila = el('div', 'spyfox-acciones');
+    const volver = el('button', 'spyfox-boton spyfox-boton-reportar', 'Volver al correo');
+    volver.type = 'button';
+    volver.dataset.spyfoxAccion = 'volver';
+    volver.addEventListener('click', function () { cerrarModal(true); });
+    const seguir = el('button', 'spyfox-boton spyfox-boton-ocultar', 'Abrir de todos modos');
+    seguir.type = 'button';
+    seguir.dataset.spyfoxAccion = 'abrir';
+    seguir.addEventListener('click', function () {
+      cerrarModal(false);
+      window.open(enlace.href, '_blank', 'noopener');
+    });
+    fila.appendChild(volver);
+    fila.appendChild(seguir);
+    pie.appendChild(fila);
+    dlg.appendChild(pie);
+
+    fondo.appendChild(dlg);
+    document.body.appendChild(fondo);
+    modal = { fondo: fondo, enlace: enlace, dlg: dlg };
+    volver.focus({ preventScroll: true });
+  }
+
+  function cerrarModal(devolverFoco) {
+    if (!modal) return;
+    const m = modal;
+    modal = null;
+    m.fondo.remove();
+    if (devolverFoco && m.enlace.isConnected) m.enlace.focus({ preventScroll: true });
+  }
+
+  // ----- Eventos globales (clic, teclado, navegación) -----
+
+  function alHacerClic(ev) {
+    if (modal) return;
+    if (ev.type === 'click' || (ev.type === 'auxclick' && ev.button === 1)) {
+      const datos = enlaceEnRojo(ev);
+      if (datos) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        mostrarModalEnlace(datos);
+        return;
+      }
+    }
+    if (ev.type === 'click' && abierto && !abierto.nodo.contains(ev.target) && !abierto.chip.contains(ev.target)) {
+      cerrarSuperpuesto(false);
+    }
+  }
+
+  function alTeclar(ev) {
+    if (ev.code === 'Escape') {
+      if (modal) { ev.preventDefault(); ev.stopPropagation(); cerrarModal(true); }
+      else if (abierto) { ev.stopPropagation(); cerrarSuperpuesto(true); }
+      return;
+    }
+    if (ev.code === 'Tab' && modal) {
+      const botones = Array.from(modal.dlg.querySelectorAll('button'));
+      const primero = botones[0];
+      const ultimo = botones[botones.length - 1];
+      if (!modal.dlg.contains(document.activeElement)) { ev.preventDefault(); primero.focus(); }
+      else if (ev.shiftKey && document.activeElement === primero) { ev.preventDefault(); ultimo.focus(); }
+      else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
+      return;
+    }
+    if ((ev.code === 'Enter' || ev.code === 'NumpadEnter') && !modal) {
+      const datos = enlaceEnRojo(ev);
+      if (datos) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        mostrarModalEnlace(datos);
+      }
+    }
+  }
+
+  /** Gmail cambió de vista: no dejamos superpuestos huérfanos */
+  function alNavegar() {
+    cerrarSuperpuesto(false);
+    cerrarModal(false);
+    programarEscaneo();
   }
 
   // ===== Almacenamiento: historial, contadores y reportados ================
@@ -670,6 +1143,7 @@
 
   function escanear() {
     if (!extensionViva()) { detener(); return; }
+    if (abierto && !abierto.chip.isConnected) cerrarSuperpuesto(false);
     try {
       document.querySelectorAll(SEL.cuerpo).forEach(procesarCuerpo);
     } catch (e) {
@@ -685,17 +1159,14 @@
 
   function procesarCuerpo(cuerpo) {
     if (!cuerpo.isConnected || !cuerpo.parentNode) return;
-    const estado = cuerpo.dataset.spyfox;
-    if (estado === 'cerrado') return; // el usuario cerró el banner
 
-    const tieneBanner = cuerpo.previousElementSibling &&
-      cuerpo.previousElementSibling.classList.contains('spyfox-banner');
-
-    if (estado === 'hecho') {
-      if (tieneBanner) return;
-      // Gmail redibujó y borró nuestro banner: lo reponemos desde la caché
+    if (cuerpo.dataset.spyfox === 'hecho') {
+      // Gmail pudo redibujar la cabecera y borrar nuestro chip: lo reponemos desde la caché
       const guardada = cache.get(cuerpo.dataset.spyfoxClave);
-      if (guardada) insertarBanner(cuerpo, guardada);
+      if (guardada) {
+        colocarChip(cuerpo, guardada);
+        evaluarResumen(guardada);
+      }
       return;
     }
 
@@ -714,19 +1185,21 @@
 
     cuerpo.dataset.spyfox = 'hecho';
     cuerpo.dataset.spyfoxClave = datos.clave;
-    insertarBanner(cuerpo, entrada);
+    colocarChip(cuerpo, entrada);
 
     // La IA revisa el correo automáticamente (si falló antes, lo reintenta)
     pedirIA(entrada);
+    evaluarResumen(entrada);
   }
 
-  /** Cuando cambia la lista de reportados (desde el popup), recalculamos los banners */
-  function refrescarBanners() {
+  /** Cuando cambia la lista de reportados (desde el popup), recalculamos los chips */
+  function refrescarChips() {
     cache.forEach(function (entrada) {
       const antes = resultadoDe(entrada);
       entrada.reglas = analizar(entrada.datos, entrada.comunidad);
       const despues = resultadoDe(entrada);
       if (antes.score !== despues.score || antes.reportado !== despues.reportado) {
+        entrada.aviso = undefined;
         redibujar(entrada);
         registrarEnHistorial(entrada.datos, despues);
       }
@@ -743,23 +1216,32 @@
     if (observador) observador.disconnect();
     observador = null;
     clearTimeout(temporizador);
-    window.removeEventListener('hashchange', programarEscaneo);
+    cerrarSuperpuesto(false);
+    cerrarModal(false);
+    window.removeEventListener('hashchange', alNavegar);
+    document.removeEventListener('click', alHacerClic, true);
+    document.removeEventListener('auxclick', alHacerClic, true);
+    document.removeEventListener('keydown', alTeclar, true);
   }
 
   // ===== Inicio ============================================================
 
   async function iniciar() {
     await cargarReportados();
+    await cargarResumenVisto();
 
     // Avísanos si el popup quita o agrega un reportado
     try {
       chrome.storage.onChanged.addListener(function (cambios, area) {
         if (area !== 'local') return;
+        if (cambios[CLAVES.resumenVisto]) {
+          (cambios[CLAVES.resumenVisto].newValue || []).forEach(function (c) { resumenVisto.add(String(c)); });
+        }
         if (!cambios[CLAVES.reportados]) return;
         reportados = (cambios[CLAVES.reportados].newValue || []).map(function (x) {
           return String(x.email).toLowerCase();
         });
-        refrescarBanners();
+        refrescarChips();
       });
     } catch (e) { /* extensión recargada: no pasa nada */ }
 
@@ -768,7 +1250,13 @@
     observador.observe(document.body, { childList: true, subtree: true });
 
     // Gmail cambia la parte "#inbox/..." de la URL al navegar
-    window.addEventListener('hashchange', programarEscaneo);
+    window.addEventListener('hashchange', alNavegar);
+
+    // Aviso de enlaces (solo correos rojos), cierre con Esc y clic fuera: en fase de captura
+    // para actuar antes que los controladores de Gmail
+    document.addEventListener('click', alHacerClic, true);
+    document.addEventListener('auxclick', alHacerClic, true);
+    document.addEventListener('keydown', alTeclar, true);
 
     escanear();
   }

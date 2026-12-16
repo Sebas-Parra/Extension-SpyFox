@@ -1,7 +1,8 @@
 /*
  * SpyFox · styles.css
- * Estilos del aviso que se inserta dentro de Gmail y de la etiqueta
- * "Engaño" de la bandeja.
+ * Estilos del chip que se inserta en la cabecera de cada mensaje de Gmail,
+ * del panel de detalle / resumen / aviso de enlace que se abren sobre él, de
+ * la tira de respaldo y de la etiqueta "Engaño" de la bandeja.
  *
  * Diseño "Consola de seguridad": franja azul marino con el nivel de
  * riesgo, el puntaje grande y un medidor; cuerpo neutro y blanco.
@@ -15,7 +16,8 @@
  * Todas las clases empiezan con "spyfox-" para no chocar con Gmail.
  */
 
-.spyfox-banner {
+.spyfox-ov,
+.spyfox-modal {
   /* Valores por nivel (se sobrescriben abajo) */
   --spyfox-sv: #11663c;        /* texto/iconos del nivel sobre blanco */
   --spyfox-svbg: #e8f5ee;
@@ -23,9 +25,7 @@
 
   box-sizing: border-box;
   display: block;
-  width: 100%;
-  max-width: 760px;
-  margin: 4px 0 20px;
+  margin: 0;
   padding: 0;
   overflow: hidden;
   border: 1px solid #d0d5dd;
@@ -37,22 +37,25 @@
   line-height: 1.45;
   text-align: left;
   direction: ltr;
-  container-type: inline-size;
 }
 
-.spyfox-banner *,
-.spyfox-banner *::before,
-.spyfox-banner *::after {
+.spyfox-ov *,
+.spyfox-ov *::before,
+.spyfox-ov *::after,
+.spyfox-modal *,
+.spyfox-modal *::before,
+.spyfox-modal *::after {
   box-sizing: border-box;
 }
 
-.spyfox-banner.spyfox-amarillo {
+.spyfox-ov.spyfox-amarillo {
   --spyfox-sv: #8a4b00;
   --spyfox-svbg: #fff4de;
   --spyfox-medida: #f5b301;
 }
 
-.spyfox-banner.spyfox-rojo {
+.spyfox-ov.spyfox-rojo,
+.spyfox-modal.spyfox-rojo {
   --spyfox-sv: #b42318;
   --spyfox-svbg: #fdf0ee;
   --spyfox-medida: #ff8a7a;
@@ -119,6 +122,12 @@
 
 .spyfox-rojo .spyfox-insignia {
   background: #b42318;
+}
+
+/* Confirmado por la comunidad: rojo más oscuro */
+.spyfox-confirmado .spyfox-insignia {
+  --spyfox-glifo: #7a1710;
+  background: #7a1710;
 }
 
 /* Ámbar: siempre con texto navy, nunca con blanco */
@@ -466,7 +475,8 @@
   .spyfox-boton { transition: filter 0.15s; }
 }
 
-.spyfox-banner :focus-visible,
+.spyfox-ov :focus-visible,
+.spyfox-modal :focus-visible,
 .spyfox-boton:focus-visible {
   outline: 3px solid #0b57d0;
   outline-offset: 2px;
@@ -493,30 +503,254 @@
   color: #4b5563;
 }
 
-/* Correos verdes: aviso más discreto, porque son la mayoría */
-.spyfox-verde .spyfox-cuerpo {
-  gap: 12px;
+/* ---------- Chip en la cabecera del mensaje ---------- */
+
+.spyfox-chip {
+  --spyfox-c: #4b5563;
+  --spyfox-cbg: #f1f3f4;
+  --spyfox-cborde: #9aa3af;
+
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin: 0 0 0 8px;
+  padding: 0 9px 0 7px;
+  border: 1px solid var(--spyfox-cborde);
+  border-radius: 12px;
+  background: var(--spyfox-cbg);
+  color: var(--spyfox-c);
+  font-family: "Google Sans", Roboto, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+  text-align: left;
+  cursor: pointer;
 }
 
-/* Se adapta al ancho del propio aviso (columna de Gmail o panel dividido) */
-@container (max-width: 520px) {
-  .spyfox-cabecera {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .spyfox-insignia {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-  .spyfox-datos {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .spyfox-datos dd + dt {
-    margin-top: 6px;
-  }
-  .spyfox-boton {
-    flex: 1 1 100%;
-  }
+.spyfox-chip .spyfox-ic {
+  width: 14px;
+  height: 14px;
+}
+
+.spyfox-chip:hover {
+  filter: brightness(0.95);
+}
+
+.spyfox-chip:focus-visible {
+  outline: 3px solid #0b57d0;
+  outline-offset: 2px;
+}
+
+.spyfox-chip[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0b1f3a;
+}
+
+.spyfox-chip-verde {
+  --spyfox-c: #11663c;
+  --spyfox-cbg: #e8f5ee;
+  --spyfox-cborde: #11663c;
+}
+
+.spyfox-chip-amarillo {
+  --spyfox-c: #8a4b00;
+  --spyfox-cbg: #fff4de;
+  --spyfox-cborde: #8a4b00;
+}
+
+.spyfox-chip-rojo {
+  --spyfox-c: #fff;
+  --spyfox-cbg: #b42318;
+  --spyfox-cborde: #b42318;
+  --spyfox-glifo: #b42318;
+}
+
+.spyfox-chip-confirmado {
+  --spyfox-c: #fff;
+  --spyfox-cbg: #7a1710;
+  --spyfox-cborde: #7a1710;
+}
+
+/* Espiral de "Analizando…": con movimiento reducido queda como anillo fijo */
+.spyfox-giro {
+  box-sizing: border-box;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #9aa3af;
+  border-top-color: #4b5563;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spyfox-giro { animation: spyfox-gira 0.9s linear infinite; }
+  @keyframes spyfox-gira { to { transform: rotate(360deg); } }
+}
+
+/* Tira de respaldo (sin cabecera de Gmail): una línea de ~36px sobre el cuerpo */
+.spyfox-tira {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #f1f3f4;
+  color: #4b5563;
+  font-family: "Google Sans Text", "Google Sans", Roboto, "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.spyfox-tira .spyfox-chip {
+  margin: 0;
+}
+
+/* ---------- Superpuestos: panel, resumen y aviso de enlace ---------- */
+
+.spyfox-ov {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  width: 420px;
+  max-width: calc(100vw - 16px);
+  max-height: 70vh;
+  box-shadow: 0 8px 28px rgba(11, 31, 58, 0.28), 0 2px 6px rgba(11, 31, 58, 0.2);
+}
+
+.spyfox-resumen {
+  width: 400px;
+}
+
+.spyfox-ov > .spyfox-cabecera,
+.spyfox-ov > .spyfox-medidor,
+.spyfox-ov > .spyfox-pie {
+  flex: none;
+}
+
+.spyfox-ov > .spyfox-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.spyfox-ov .spyfox-cabecera {
+  padding: 10px 14px;
+  /* En 400px la insignia va arriba y el título debajo, para que no se parta */
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 6px;
+}
+
+.spyfox-ov .spyfox-cabecera > .spyfox-insignia { grid-column: 1; grid-row: 1; justify-self: start; }
+.spyfox-ov .spyfox-cabecera > .spyfox-cab-textos { grid-column: 1; grid-row: 2; }
+.spyfox-ov .spyfox-cabecera > .spyfox-puntaje { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.spyfox-ov .spyfox-cabecera.spyfox-cabecera-modal { grid-template-columns: minmax(0, 1fr); }
+
+.spyfox-ov .spyfox-cuerpo {
+  padding: 12px 14px;
+}
+
+.spyfox-ov .spyfox-pie,
+.spyfox-modal .spyfox-pie {
+  padding: 10px 14px;
+  border-top: 1px solid #d0d5dd;
+}
+
+.spyfox-ov .spyfox-aviso {
+  margin-top: 8px;
+}
+
+.spyfox-ov .spyfox-firma {
+  margin-top: 2px;
+}
+
+.spyfox-veredicto {
+  margin: 0;
+  color: #1f2933;
+}
+
+.spyfox-principales {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+
+.spyfox-principales li {
+  margin: 4px 0;
+  padding-left: 2px;
+}
+
+.spyfox-principales .spyfox-razon {
+  margin-right: 6px;
+}
+
+.spyfox-principales .spyfox-pts {
+  color: var(--spyfox-sv);
+}
+
+.spyfox-modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483001;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 31, 58, 0.5);
+}
+
+.spyfox-modal {
+  width: 520px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+}
+
+.spyfox-cabecera-modal {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.spyfox-modal-texto {
+  margin: 0;
+  padding: 10px 14px 0;
+  font-size: 13.5px;
+  color: #1f2933;
+}
+
+.spyfox-comparar {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+
+.spyfox-comparar dt {
+  margin: 0;
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.spyfox-comparar dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #1f2933;
+}
+
+.spyfox-comparar .spyfox-destino {
+  font-weight: 700;
+  color: #b42318;
 }
 
 /* ---------- Red comunitaria: remitentes confirmados en la bandeja ---------- */
