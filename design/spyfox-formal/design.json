@@ -1,0 +1,27 @@
+{
+  "title": "SpyFox · sistema de diseño formal",
+  "brief": "Tres direcciones de tono serio e institucional para la extensión SpyFox (aviso en Gmail, popup, chip de bandeja) para la ESPE.",
+  "artboards": [
+    {
+      "file": "01-corporativo-sobrio.html",
+      "title": "Corporativo sobrio",
+      "tradeoff": "Neutro con riel de severidad: mejor integración con Gmail, menos personalidad.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "02-aviso-formal.html",
+      "title": "Aviso formal tipo informe",
+      "tradeoff": "Documento numerado y monocromo con un acento: muy legible y formal, ocupa más altura.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "03-consola-seguridad.html",
+      "title": "Consola de seguridad",
+      "tradeoff": "Franja navy con puntaje y medidor: aspecto de producto de seguridad, más llamativa en Gmail.",
+      "width": 1440,
+      "height": 1000
+    }
+  ]
+}

@@ -11,7 +11,7 @@
  *   3. De cada correo extraemos: nombre visible, dirección real,
  *      asunto, texto y enlaces.
  *   4. Llamamos a analyzeEmail() (analyzer.js) -> puntaje y nivel al instante.
- *   5. Insertamos el banner del semáforo encima del cuerpo.
+ *   5. Insertamos el banner (consola de seguridad) encima del cuerpo.
  *   6. Automáticamente pedimos a la IA local (background.js) una segunda
  *      opinión; cuando responde, se suma al puntaje y el banner se actualiza.
  *   7. Guardamos el resultado en el historial (chrome.storage.local).
@@ -364,6 +364,42 @@
     phishing: 'Lo considera un intento de phishing'
   };
 
+  // ----- Iconos SVG en línea (sin recursos externos) -----
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(etiqueta, atributos) {
+    const nodo = document.createElementNS(SVG_NS, etiqueta);
+    Object.keys(atributos).forEach(function (k) { nodo.setAttribute(k, atributos[k]); });
+    return nodo;
+  }
+
+  /** Dibuja un icono decorativo: 'rojo' | 'amarillo' | 'verde' | 'x' | 'escudo' */
+  function icono(nombre, clase) {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+    svg.setAttribute('class', 'spyfox-ic' + (clase ? ' ' + clase : ''));
+    const marca = { class: 'spyfox-glifo', stroke: '#fff', 'stroke-width': '2.4', 'stroke-linecap': 'round', fill: 'none' };
+    if (nombre === 'rojo') {
+      svg.appendChild(svgEl('path', { d: 'M8 2h8l6 6v8l-6 6H8l-6-6V8z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', Object.assign({ d: 'M12 7v6M12 16v2' }, marca)));
+    } else if (nombre === 'amarillo') {
+      svg.appendChild(svgEl('path', { d: 'M12 2.5 22.5 21h-21z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', Object.assign({ d: 'M12 9v6M12 17.5v1.5' }, marca)));
+    } else if (nombre === 'verde') {
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '10', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', Object.assign({ d: 'm7.5 12.5 3 3 6-7', 'stroke-linejoin': 'round' }, marca)));
+    } else if (nombre === 'x') {
+      svg.appendChild(svgEl('path', { d: 'm6 6 12 12M18 6 6 18', stroke: 'currentColor',
+        'stroke-width': '2.6', 'stroke-linecap': 'round', fill: 'none' }));
+    } else { // escudo
+      svg.appendChild(svgEl('path', { d: 'M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z', fill: 'currentColor' }));
+      svg.appendChild(svgEl('path', { d: 'm8.5 12 2.5 2.5 4.5-5', fill: 'none', stroke: '#fff',
+        'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    }
+    return svg;
+  }
+
+  const ETIQUETA_RIESGO = { rojo: 'RIESGO ALTO', amarillo: 'RIESGO MEDIO', verde: 'RIESGO BAJO' };
+
   /** Sección "Análisis de IA" dentro del banner */
   function crearSeccionIA(ia) {
     if (!ia || ia.estado === 'desactivada') return null;
@@ -381,7 +417,9 @@
     }
 
     const cabecera = el('div', 'spyfox-ia-cabecera');
-    cabecera.appendChild(el('span', 'spyfox-subtitulo', 'Análisis de IA'));
+    const rotulo = el('span', 'spyfox-seccion', 'Análisis de IA ');
+    rotulo.appendChild(el('span', 'spyfox-tag', 'local'));
+    cabecera.appendChild(rotulo);
     cabecera.appendChild(el('span', 'spyfox-ia-motor', ia.motor || ''));
     seccion.appendChild(cabecera);
     seccion.appendChild(el('p', 'spyfox-ia-veredicto', VEREDICTOS[ia.veredicto] +
@@ -402,6 +440,17 @@
     return seccion;
   }
 
+  /** Línea de la comunidad (o null si aún no hay nada que decir) */
+  function textoComunidad(entrada) {
+    const c = entrada.comunidad;
+    if (!c) return entrada.comunidadError ? 'No se pudo consultar los reportes de tu organización.' : null;
+    const n = Math.floor(Number(c.reportes)) || 0;
+    const umbral = Math.floor(Number(c.umbral)) || 0;
+    if (n >= 1 && n >= umbral) return 'Confirmado como engaño por ' + n + ' miembros de tu organización.';
+    if (n >= 1) return 'Reportado por ' + n + ' miembro(s) de tu organización, pendiente de confirmación.';
+    return 'Sin reportes de tu organización por ahora.';
+  }
+
   function crearBanner(entrada, mensajeExtra) {
     const datos = entrada.datos;
     const resultado = resultadoDe(entrada);
@@ -412,29 +461,45 @@
     banner.dataset.spyfoxClave = datos.clave;
     banner.dataset.spyfoxScore = String(resultado.score);
 
-    // --- Cabecera: semáforo, título y nivel de riesgo ---
+    // --- Franja azul marino: nivel (icono + texto), título y puntaje ---
     const cabecera = el('div', 'spyfox-cabecera');
 
-    // Semáforo de tres luces (rojo, amarillo, verde); solo se enciende la del nivel
-    const semaforo = el('span', 'spyfox-semaforo');
-    semaforo.setAttribute('aria-hidden', 'true');
-    ['rojo', 'amarillo', 'verde'].forEach(function (luz) {
-      semaforo.appendChild(el('span', 'spyfox-luz' + (luz === nivel ? ' spyfox-luz-on' : '')));
-    });
-    cabecera.appendChild(semaforo);
+    const insignia = el('span', 'spyfox-insignia');
+    insignia.appendChild(icono(nivel));
+    insignia.appendChild(document.createTextNode(ETIQUETA_RIESGO[nivel]));
+    cabecera.appendChild(insignia);
 
+    const textos = el('div', 'spyfox-cab-textos');
     const titulo = el('div', 'spyfox-titulo', TITULOS[nivel]);
     titulo.setAttribute('role', 'heading');
     titulo.setAttribute('aria-level', '3');
-    cabecera.appendChild(titulo);
+    textos.appendChild(titulo);
+    textos.appendChild(el('div', 'spyfox-cab-sub', 'SpyFox · análisis de remitente y contenido'));
+    cabecera.appendChild(textos);
 
-    const riesgo = el('div', 'spyfox-riesgo', 'Riesgo ');
-    riesgo.appendChild(el('strong', '', String(resultado.score)));
-    riesgo.appendChild(document.createTextNode(' de 100'));
-    cabecera.appendChild(riesgo);
+    const puntaje = el('div', 'spyfox-puntaje');
+    puntaje.appendChild(el('span', 'spyfox-puntaje-etq', 'Puntaje'));
+    const cifra = el('div', 'spyfox-puntaje-cifra');
+    cifra.appendChild(el('strong', '', String(resultado.score)));
+    cifra.appendChild(el('small', '', '/100'));
+    puntaje.appendChild(cifra);
+    cabecera.appendChild(puntaje);
     banner.appendChild(cabecera);
 
-    // --- Datos del remitente: la dirección real siempre visible y grande ---
+    // Medidor: el relleno mide lo mismo que el puntaje
+    const medidor = el('div', 'spyfox-medidor');
+    medidor.setAttribute('role', 'img');
+    medidor.setAttribute('aria-label', 'Puntaje ' + resultado.score + ' de 100');
+    const relleno = el('i');
+    relleno.style.width = Math.max(0, Math.min(100, resultado.score)) + '%';
+    medidor.appendChild(relleno);
+    banner.appendChild(medidor);
+
+    const cuerpo = el('div', 'spyfox-cuerpo');
+
+    // --- Remitente: la dirección real siempre visible y grande ---
+    const bloqueRemitente = el('div', 'spyfox-bloque');
+    bloqueRemitente.appendChild(el('div', 'spyfox-seccion', 'Remitente'));
     const lista = el('dl', 'spyfox-datos');
     lista.appendChild(el('dt', '', 'Remitente real'));
     const correo = el('dd', 'spyfox-email');
@@ -447,16 +512,17 @@
       lista.appendChild(el('dt', '', 'Nombre mostrado'));
       lista.appendChild(el('dd', 'spyfox-nombre', datos.nombre));
     }
-    banner.appendChild(lista);
+    bloqueRemitente.appendChild(lista);
+    cuerpo.appendChild(bloqueRemitente);
 
-    // --- Razones (reglas + puntos de la IA) ---
+    // --- Motivos (reglas + puntos de la IA) ---
     if (resultado.reasons.length) {
-      const senales = el('div', 'spyfox-senales');
-      senales.appendChild(el('div', 'spyfox-subtitulo',
-        { rojo: 'Por qué parece falso', amarillo: 'Qué conviene revisar', verde: 'Detalles menores' }[nivel]));
+      const senales = el('div', 'spyfox-bloque spyfox-senales');
+      senales.appendChild(el('div', 'spyfox-seccion', 'Motivos detectados'));
       const razones = el('ul', 'spyfox-razones');
       resultado.reasons.forEach(function (r) {
         const li = el('li');
+        li.appendChild(icono('x', 'spyfox-marca'));
         li.appendChild(el('span', 'spyfox-razon', r.texto));
         const pts = el('span', 'spyfox-pts', '+' + r.puntos);
         pts.title = r.puntos + ' puntos de riesgo';
@@ -464,19 +530,29 @@
         razones.appendChild(li);
       });
       senales.appendChild(razones);
-      banner.appendChild(senales);
+      cuerpo.appendChild(senales);
     } else {
-      banner.appendChild(el('p', 'spyfox-sin-alertas', resultado.oficial
+      cuerpo.appendChild(el('p', 'spyfox-sin-alertas', resultado.oficial
         ? 'Viene del dominio oficial ' + org + ' y no encontramos señales de alerta.'
         : 'No encontramos señales de alerta. Aun así, nunca compartas tu contraseña por correo.'));
     }
 
     // --- Análisis de IA ---
     const seccionIA = crearSeccionIA(entrada.ia);
-    if (seccionIA) banner.appendChild(seccionIA);
+    if (seccionIA) cuerpo.appendChild(seccionIA);
+
+    // --- Comunidad ---
+    const textoCom = textoComunidad(entrada);
+    if (textoCom) {
+      const com = el('p', 'spyfox-comunidad');
+      com.appendChild(icono('escudo', 'spyfox-ic-chico'));
+      com.appendChild(el('span', '', textoCom));
+      cuerpo.appendChild(com);
+    }
 
     // --- Pie: acciones y firma ---
     const pie = el('div', 'spyfox-pie');
+    const acciones = el('div', 'spyfox-acciones');
 
     const botonReportar = el('button', 'spyfox-boton spyfox-boton-reportar',
       resultado.reportado ? 'Reportado a la comunidad' : 'Reportar a la comunidad');
@@ -486,23 +562,26 @@
       botonReportar.disabled = true;
       reportarALaComunidad(entrada);
     });
-    pie.appendChild(botonReportar);
+    acciones.appendChild(botonReportar);
 
     const cerrar = el('button', 'spyfox-boton spyfox-boton-ocultar', 'Ocultar aviso');
     cerrar.type = 'button';
     cerrar.addEventListener('click', function () {
-      const cuerpo = banner.nextElementSibling;
-      if (cuerpo && cuerpo.dataset) cuerpo.dataset.spyfox = 'cerrado';
+      const cuerpoCorreo = banner.nextElementSibling;
+      if (cuerpoCorreo && cuerpoCorreo.dataset) cuerpoCorreo.dataset.spyfox = 'cerrado';
       banner.remove();
     });
-    pie.appendChild(cerrar);
+    acciones.appendChild(cerrar);
+    pie.appendChild(acciones);
 
-    const aviso = el('span', 'spyfox-aviso', mensajeExtra || '');
+    const aviso = el('p', 'spyfox-aviso', mensajeExtra ||
+      (resultado.reportado ? 'Ya reportaste este remitente.' : 'Aún no has reportado este correo.'));
     aviso.setAttribute('role', 'status');
     pie.appendChild(aviso);
 
-    pie.appendChild(el('span', 'spyfox-firma', 'SpyFox · el contenido no sale de este equipo'));
-    banner.appendChild(pie);
+    pie.appendChild(el('p', 'spyfox-firma', 'SpyFox · el contenido no sale de este equipo'));
+    cuerpo.appendChild(pie);
+    banner.appendChild(cuerpo);
 
     return banner;
   }

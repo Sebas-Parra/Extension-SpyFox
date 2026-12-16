@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-consola-seguridad.html",
+  "handoffs": {
+    "03-consola-seguridad.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T04:05:50.507Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-16T04:12:28.320Z",
+      "note": "Banner, chip Engaño y popup en spyfox/. Preview con Gmail simulado; ?ia=pendiente|error y ?ancho=N.",
+      "previewUrl": "http://127.0.0.1:8766/preview.html"
+    }
+  }
+}

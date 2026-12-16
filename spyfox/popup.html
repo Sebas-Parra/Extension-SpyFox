@@ -6,29 +6,35 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <!-- Franja azul marino: marca, organización y contadores -->
   <header class="cabecera">
-    <img src="icons/icon48.png" alt="" width="36" height="36">
-    <div>
-      <h1>SpyFox</h1>
-      <p class="sub" id="sub-org">Detector de correos falsos</p>
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+        <path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="currentColor"/>
+        <path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#0b1f3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>SpyFox</h1>
+        <p class="sub" id="sub-org">Detector de correos falsos</p>
+      </div>
     </div>
-  </header>
 
-  <!-- Contadores -->
-  <section class="contadores" aria-label="Resumen">
-    <div class="contador">
-      <span class="num" id="cnt-analizados">0</span>
-      <span class="etq">Analizados</span>
-    </div>
-    <div class="contador alerta">
-      <span class="num" id="cnt-sospechosos">0</span>
-      <span class="etq">Sospechosos</span>
-    </div>
-    <div class="contador reportado">
-      <span class="num" id="cnt-reportados">0</span>
-      <span class="etq">Reportados</span>
-    </div>
-  </section>
+    <!-- Contadores -->
+    <section class="contadores" aria-label="Resumen">
+      <div class="contador">
+        <span class="etq">Analizados</span>
+        <span class="num" id="cnt-analizados">0</span>
+      </div>
+      <div class="contador alerta">
+        <span class="etq">Sospechosos</span>
+        <span class="num" id="cnt-sospechosos">0</span>
+      </div>
+      <div class="contador reportado">
+        <span class="etq">Reportados</span>
+        <span class="num" id="cnt-reportados">0</span>
+      </div>
+    </section>
+  </header>
 
   <!-- Pestañas -->
   <nav class="pestanas" role="tablist">
@@ -55,7 +61,7 @@
       <h2 class="seccion" id="com-org"></h2>
       <h2 class="seccion">Tus reportes</h2>
       <div class="kpis" id="com-individual"></div>
-      <p class="ayuda" id="com-protegidos"></p>
+      <p class="impacto" id="com-protegidos"></p>
       <h2 class="seccion">Tu organización</h2>
       <div class="kpis" id="com-org-kpis"></div>
       <p class="ayuda" id="com-org-aviso" hidden></p>

@@ -2,7 +2,7 @@
 
 Prototipo de extensión de Chrome para el proyecto de Design Thinking de la **ESPE (Universidad de las Fuerzas Armadas)**.
 
-Cuando abres un correo en Gmail, SpyFox lo analiza **en tu propio equipo** y muestra un **semáforo** encima del mensaje. Primero aplica reglas (al instante) y luego, de forma automática, una **IA local** da una segunda opinión que se suma al puntaje:
+Cuando abres un correo en Gmail, SpyFox lo analiza **en tu propio equipo** y muestra encima del mensaje un aviso tipo **consola de seguridad**: franja azul marino con el nivel de riesgo (icono + texto), el puntaje en grande y un medidor. Primero aplica reglas (al instante) y luego, de forma automática, una **IA local** da una segunda opinión que se suma al puntaje:
 
 | Color | Puntaje | Título |
 |---|---|---|
@@ -24,9 +24,10 @@ spyfox/
 ├── comunidad.js    → cliente de la red comunitaria (lo usa background.js): hashes SHA-256 y llamadas RPC a Supabase
 ├── config.js       → URL y anon key de Supabase, umbral (2) y mínimo de miembros para los KPIs
 ├── analyzer.js     → motor de reglas: analyzeEmail(datos) devuelve { score, level, reasons }; combinarConIA() suma la IA
-├── styles.css      → estilos del banner (todas las clases empiezan con "spyfox-")
+├── styles.css      → estilos del banner y de la etiqueta "Engaño" (todas las clases empiezan con "spyfox-")
 ├── popup.html/js/css → ventana del ícono: historial, reportados, contadores, KPIs de la comunidad y ajustes de IA
 ├── icons/          → íconos de 16, 48 y 128 px
+├── preview.html    → solo desarrollo (no está en el manifest): Gmail simulado con los 3 niveles y la etiqueta "Engaño" para revisar el diseño; sírvela con `python -m http.server 8766 --bind 127.0.0.1` y abre `/preview.html`
 ├── test.html       → pruebas del analizador: 9 casos de reglas + 3 de combinación con IA
 └── README.md
 
@@ -59,7 +60,7 @@ No pide `tabs` ni `<all_urls>`. **El contenido del correo nunca sale del equipo*
 - **Organización por dominio:** SpyFox lee la dirección de la cuenta de Gmail abierta; su dominio (`tu@espe.edu.ec` → `espe.edu.ec`) es tu organización. Las reglas se adaptan a ese dominio (dominio oficial, dominios parecidos, nombre de la institución).
 - **Reportar a la comunidad:** el botón envía solo `{org, remitente, usuario}`, donde `remitente = SHA-256(org|email_del_remitente)` y `usuario = SHA-256(org|tu_email)`, ambos en minúsculas y hexadecimal. Nunca viaja el asunto, el cuerpo, los enlaces ni los nombres. Un usuario cuenta un solo voto por remitente.
 - **Umbral de 2:** cuando **2 usuarios distintos** de la misma organización reportan a una cuenta, queda confirmada como engaño (`umbral` en `config.js`). Con 1 reporte suma +25 y con la confirmación +60 al puntaje.
-- **Etiqueta en la bandeja:** las filas de remitentes confirmados muestran una etiqueta roja **"Engaño"** y se atenúan (no se ocultan ni se mueven a spam). Al abrir ese correo el semáforo sale en rojo.
+- **Etiqueta en la bandeja:** las filas de remitentes confirmados muestran una etiqueta roja **"Engaño"** y se atenúan (no se ocultan ni se mueven a spam). Al abrir ese correo el aviso sale en rojo.
 - **KPIs:** popup → pestaña **Comunidad**. Individuales: mis reportes, confirmados y "Tus reportes protegieron a N compañeros". De la organización: ataques frenados, cuentas etiquetadas como Engaño y miembros con SpyFox; se ocultan hasta que haya al menos 2 miembros (`minMiembrosKpis`).
 - **Sin backend:** si `config.js` no tiene URL/clave o falla la red, SpyFox sigue funcionando con reglas e IA locales y la pestaña muestra "Comunidad no disponible".
 

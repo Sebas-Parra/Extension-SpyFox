@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Solo para desarrollo: NO está en manifest.json. Sirve spyfox/ con
+       "python -m http.server 8766 --bind 127.0.0.1" y abre /preview.html.
+       Parámetros: ?ia=pendiente | ?ia=error | ?ancho=600 (columna de Gmail). -->
+  <title>Preview SpyFox · usuario@espe.edu.ec</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { margin: 0; padding: 16px 24px; background: #f6f8fc; font: 14px Roboto, Arial, sans-serif; color: #1f1f1f; }
+    h1.dev { margin: 0 0 12px; font-size: 13px; color: #5f6368; font-weight: 400; }
+    .col { max-width: var(--ancho, 900px); margin: 0 auto 24px; }
+    .gmail-msg { background: #fff; border-radius: 8px; padding: 12px 16px 16px; margin-bottom: 16px; }
+    .gmail-msg h2.hP { margin: 0 0 8px; font-size: 20px; font-weight: 400; }
+    .gmail-msg .cab { margin-bottom: 12px; color: #444; }
+    .gmail-msg .gD { font-weight: 700; }
+    table.inbox { width: 100%; border-collapse: collapse; background: #fff; }
+    table.inbox td { padding: 8px 12px; border-top: 1px solid #e8eaed; white-space: nowrap; }
+    table.inbox tr.zA td.asunto { width: 100%; }
+  </style>
+</head>
+<body>
+  <h1 class="dev">Preview de desarrollo (Gmail simulado, sin extensión instalada)</h1>
+  <div class="col" id="col">
+
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Verificación obligatoria de su cuenta institucional</h2>
+        <div class="adn" data-message-id="msg-rojo">
+          <div class="cab"><span class="gD" email="soporte-ti@espe-edu-ec.verificacion-cuenta.com" name="Soporte TI ESPE">Soporte TI ESPE</span></div>
+          <div class="a3s">
+            <p>Estimado usuario de la ESPE: su cuenta será suspendida en 24 horas si no verifica su identidad de inmediato.</p>
+            <p>Ingrese su contraseña institucional aquí: <a href="http://verificacion-cuenta.com/espe/login">www.espe.edu.ec/verificar</a></p>
+            <p>Unidad de Tecnologías de la Información y Comunicación</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Encuesta de satisfacción estudiantil 2025</h2>
+        <div class="adn" data-message-id="msg-ambar">
+          <div class="cab"><span class="gD" email="encuestas@forms-academicos.net" name="Encuestas Académicas">Encuestas Académicas</span></div>
+          <div class="a3s">
+            <p>Participa en la encuesta de satisfacción estudiantil y ayúdanos a mejorar.</p>
+            <p><a href="http://185.10.20.30/encuesta">www.espe.edu.ec/encuesta</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Calendario académico 2025-II publicado</h2>
+        <div class="adn" data-message-id="msg-verde">
+          <div class="cab"><span class="gD" email="registro@espe.edu.ec" name="Registro ESPE">Registro ESPE</span></div>
+          <div class="a3s">
+            <p>Estimados estudiantes, se publicó el calendario académico del periodo 2025-II.</p>
+            <p><a href="https://www.espe.edu.ec/calendario">Ver calendario</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <table class="inbox" aria-label="Bandeja de entrada (simulada)">
+      <tr class="zA"><td><span class="zF" email="registro@espe.edu.ec" name="Registro ESPE">Registro ESPE</span></td>
+        <td class="asunto"><b>Calendario académico 2025-II publicado</b> — Estimados estudiantes…</td><td>11 may</td></tr>
+      <tr class="zA"><td><span class="zF" email="soporte-ti@espe-edu-ec.verificacion-cuenta.com" name="Soporte TI ESPE">Soporte TI ESPE</span></td>
+        <td class="asunto"><b>Verificación obligatoria de su cuenta</b> — Su cuenta será suspendida…</td><td>12 may</td></tr>
+      <tr class="zA"><td><span class="zF" email="encuestas@forms-academicos.net" name="Encuestas Académicas">Encuestas Académicas</span></td>
+        <td class="asunto"><b>Encuesta de satisfacción estudiantil 2025</b> — Participa y ayúdanos…</td><td>12 may</td></tr>
+    </table>
+  </div>
+
+  <script>
+    (async function () {
+      const params = new URLSearchParams(location.search);
+      if (params.get('ancho')) document.getElementById('col').style.setProperty('--ancho', params.get('ancho') + 'px');
+
+      // Misma huella que content.js: SHA-256 hex de org + '|' + email
+      const org = 'espe.edu.ec';
+      const bytes = await crypto.subtle.digest('SHA-256',
+        new TextEncoder().encode(org + '|soporte-ti@espe-edu-ec.verificacion-cuenta.com'));
+      const huellaEngano = Array.from(new Uint8Array(bytes), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+
+      const IA = {
+        'soporte-ti@espe-edu-ec.verificacion-cuenta.com': {
+          estado: 'listo', motor: 'IA de Chrome', veredicto: 'phishing', confianza: 92,
+          suplanta_a: 'la Unidad de TI de la ESPE',
+          razones: ['El texto imita un aviso institucional pero solicita la contraseña.',
+                    'El enlace lleva a un dominio que no es espe.edu.ec.'],
+          recomendacion: 'No abras enlaces ni adjuntos, no ingreses tu contraseña y reporta el mensaje a la comunidad.'
+        },
+        'encuestas@forms-academicos.net': {
+          estado: 'listo', motor: 'IA de Chrome', veredicto: 'sospechoso', confianza: 55,
+          suplanta_a: '', razones: ['Remitente externo con enlace a una dirección IP.'],
+          recomendacion: 'Verifica con la institución antes de responder.'
+        }
+      };
+      const IA_SEGURA = { estado: 'listo', motor: 'IA de Chrome', veredicto: 'seguro', confianza: 90,
+        suplanta_a: '', razones: [], recomendacion: '' };
+
+      const almacen = {};
+      window.chrome = {
+        runtime: {
+          id: 'preview',
+          lastError: undefined,
+          sendMessage: function (msg, cb) {
+            let r = { ok: false };
+            if (msg.tipo === 'analizar-ia') {
+              const modo = params.get('ia');
+              if (modo === 'pendiente') return; // nunca responde: se queda "Revisando con IA local…"
+              r = modo === 'error'
+                ? { estado: 'error', error: 'Ollama no está abierto en este equipo.' }
+                : (IA[msg.datos.email] || IA_SEGURA);
+            } else if (msg.tipo === 'comunidad-consultar' || msg.tipo === 'comunidad-reportar') {
+              // Solo el caso rojo tiene 1 reporte; con 1 en todos, el ámbar y el verde subirían de nivel
+              const uno = msg.remitente.indexOf('verificacion-cuenta.com') > -1;
+              r = { ok: true, reportes: uno ? 1 : 0, umbral: 2, confirmado: false };
+            } else if (msg.tipo === 'comunidad-confirmados') {
+              r = { ok: true, huellas: [huellaEngano] };
+            } else if (String(msg.tipo).indexOf('comunidad-') === 0) {
+              r = { ok: true };
+            }
+            setTimeout(function () { cb(r); }, 150);
+          }
+        },
+        storage: {
+          local: {
+            get: function (claves, cb) {
+              const lista = typeof claves === 'string' ? [claves] : Array.isArray(claves) ? claves : Object.keys(claves || {});
+              const salida = {};
+              lista.forEach(function (k) { if (k in almacen) salida[k] = almacen[k]; });
+              setTimeout(function () { cb(salida); }, 0);
+            },
+            set: function (obj, cb) { Object.assign(almacen, obj); if (cb) setTimeout(cb, 0); }
+          },
+          onChanged: { addListener: function () {} }
+        }
+      };
+
+      ['analyzer.js', 'content.js'].reduce(function (previa, src) {
+        return previa.then(function () {
+          return new Promise(function (ok, fallo) {
+            const s = document.createElement('script');
+            s.src = src; s.onload = ok; s.onerror = fallo;
+            document.body.appendChild(s);
+          });
+        });
+      }, Promise.resolve());
+    })();
+  </script>
+</body>
+</html>

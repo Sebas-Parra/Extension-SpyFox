@@ -34,6 +34,29 @@
     return nodo;
   }
 
+  /** Icono SVG decorativo del nivel (la píldora también lleva texto) */
+  function iconoNivel(nivel) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const nodo = function (etiqueta, atributos) {
+      const n = document.createElementNS(NS, etiqueta);
+      Object.keys(atributos).forEach(function (k) { n.setAttribute(k, atributos[k]); });
+      return n;
+    };
+    const svg = nodo('svg', { viewBox: '0 0 24 24', class: 'ic', 'aria-hidden': 'true', focusable: 'false' });
+    const marca = { stroke: '#fff', 'stroke-width': '2.4', 'stroke-linecap': 'round', fill: 'none' };
+    if (nivel === 'rojo') {
+      svg.appendChild(nodo('path', { d: 'M8 2h8l6 6v8l-6 6H8l-6-6V8z', fill: 'currentColor' }));
+      svg.appendChild(nodo('path', Object.assign({ d: 'M12 7v6M12 16v2' }, marca)));
+    } else if (nivel === 'amarillo') {
+      svg.appendChild(nodo('path', { d: 'M12 2.5 22.5 21h-21z', fill: 'currentColor' }));
+      svg.appendChild(nodo('path', Object.assign({ d: 'M12 9v6M12 17.5v1.5' }, marca)));
+    } else {
+      svg.appendChild(nodo('circle', { cx: '12', cy: '12', r: '10', fill: 'currentColor' }));
+      svg.appendChild(nodo('path', Object.assign({ d: 'm7.5 12.5 3 3 6-7', 'stroke-linejoin': 'round' }, marca)));
+    }
+    return svg;
+  }
+
   function formatearFecha(ms) {
     try {
       return new Date(ms).toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' });
@@ -58,7 +81,10 @@
     lista.replaceChildren();
     historial.forEach(function (h) {
       const li = el('li', 'item');
-      li.appendChild(el('span', 'nivel nivel-' + h.nivel, NOMBRE_NIVEL[h.nivel] || h.nivel));
+      const pastilla = el('span', 'nivel nivel-' + h.nivel);
+      pastilla.appendChild(iconoNivel(h.nivel));
+      pastilla.appendChild(document.createTextNode(NOMBRE_NIVEL[h.nivel] || h.nivel));
+      li.appendChild(pastilla);
       const info = el('div', 'info');
       info.appendChild(el('div', 'asunto', h.asunto || '(sin asunto)'));
       info.appendChild(el('div', 'remitente', h.email));
@@ -129,8 +155,8 @@
 
   function kpi(numero, etiqueta) {
     const caja = el('div', 'kpi');
-    caja.appendChild(el('span', 'num', String(numero)));
     caja.appendChild(el('span', 'etq', etiqueta));
+    caja.appendChild(el('span', 'num', String(numero)));
     return caja;
   }
 
@@ -149,7 +175,10 @@
 
     const individual = $('com-individual');
     individual.replaceChildren(kpi(r.misReportes, 'Mis reportes'), kpi(r.misConfirmados, 'Confirmados'));
-    $('com-protegidos').textContent = 'Tus reportes protegieron a ' + r.protegidos + ' compañeros';
+    const protegidos = $('com-protegidos');
+    protegidos.replaceChildren(
+      document.createTextNode('Tus reportes protegieron a '),
+      el('strong', '', r.protegidos + ' compañeros'));
 
     const kpisOrg = $('com-org-kpis');
     const aviso = $('com-org-aviso');
