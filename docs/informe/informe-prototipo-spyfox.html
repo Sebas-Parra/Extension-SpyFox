@@ -109,41 +109,23 @@
 <div class="toc">
   <h2>Contenido</h2>
   <ol>
-    <li><span>1</span>Resumen ejecutivo</li>
-    <li><span>2</span>El problema</li>
-    <li><span>3</span>Propuesta de valor</li>
-    <li><span>4</span>Cómo funciona</li>
-    <li><span>5</span>Recorrido del prototipo</li>
-    <li><span>6</span>Motor de detección</li>
-    <li><span>7</span>Privacidad y seguridad</li>
-    <li><span>8</span>Validación del prototipo</li>
-    <li><span>9</span>Modelo de negocio y escalabilidad</li>
-    <li><span>10</span>Hoja de ruta</li>
-    <li><span>11</span>Equipo</li>
-    <li><span>12</span>Conclusión y llamado a la acción</li>
+    <li><span>1</span>El problema</li>
+    <li><span>2</span>Propuesta de valor</li>
+    <li><span>3</span>Cómo funciona</li>
+    <li><span>4</span>Recorrido del prototipo</li>
+    <li><span>5</span>Motor de detección</li>
+    <li><span>6</span>Privacidad y seguridad</li>
+    <li><span>7</span>Validación del prototipo</li>
+    <li><span>8</span>Modelo de negocio y escalabilidad</li>
+    <li><span>9</span>Hoja de ruta</li>
+    <li><span>10</span>Equipo</li>
+    <li><span>11</span>Conclusión y llamado a la acción</li>
   </ol>
 </div>
 
 <!-- ===== 1 ===== -->
 <section>
-  <h2>1. Resumen ejecutivo</h2>
-  <p><b>El problema.</b> Los correos falsos (<i>phishing</i>) que más daño hacen en una universidad no vienen de desconocidos: llegan desde cuentas institucionales ya comprometidas, que los filtros del perímetro no detienen. El engaño se descubre tarde y, mientras tanto, el resto de la comunidad sigue expuesta.</p>
-  <p><b>La solución.</b> SpyFox es una extensión de Chrome para Gmail que analiza cada correo abierto en el propio equipo del usuario y lo califica con un semáforo (verde, amarillo o rojo) en un chip junto al remitente. Con un clic, el usuario reporta la cuenta engañosa a su comunidad.</p>
-  <p><b>El efecto de red.</b> La organización es el dominio del correo institucional. Cuando <b>dos miembros distintos</b> reportan la misma cuenta, esta se confirma y queda etiquetada como «Engaño» para toda la organización: <b>si tú detectas un engaño, proteges a todos los demás.</b></p>
-  <p><b>Estado del prototipo.</b> Funciona hoy en Gmail real con la cuenta institucional de la ESPE, con motor de reglas, IA local, red comunitaria sobre una base de datos real y tableros de indicadores.</p>
-  <div class="callout green"><p><b>Promesa de privacidad.</b> El contenido del correo nunca sale del equipo. A la comunidad solo viaja la huella criptográfica (SHA-256) de la cuenta reportada.</p></div>
-  <p><b>Modelo de negocio.</b> El análisis por reglas fijas y la red comunitaria son gratis para todos; el análisis de precisión con IA es una suscripción y, como tercera capa, se vende inteligencia de amenazas a instituciones, siempre con datos agregados y anónimos.</p>
-  <p><b>Siguiente paso.</b> Verificar la identidad en el registro, ampliar el soporte a otros clientes de correo y llevar el panel institucional a una base de datos compartida, empezando por la ESPE y extendiéndonos a otras universidades.</p>
-  <div class="kpi">
-    <div><b>3</b><span>semáforo: verde, amarillo, rojo</span></div>
-    <div><b>2</b><span>reportes para confirmar un engaño</span></div>
-    <div><b>0</b><span>correos enviados fuera del equipo</span></div>
-  </div>
-</section>
-
-<!-- ===== 2 ===== -->
-<section>
-  <h2>2. El problema</h2>
+  <h2>1. El problema</h2>
   <p>Las instituciones educativas son un objetivo prioritario del <i>phishing</i>: concentran miles de cuentas, usuarios jóvenes y procesos administrativos que dependen del correo. Las cifras publicadas por la industria lo confirman:</p>
   <ul class="tight">
     <li>Según Check Point, el sector educativo recibe casi el doble de ataques semanales que cualquier otro.</li>
@@ -156,9 +138,9 @@
   <p>Además, en las entrevistas del proyecto observamos que los usuarios suelen mirar solo el nombre que muestra el correo («Ing. Pérez») y no la dirección real (<i>perez.docente@gmail.com</i>). Un filtro genérico no cierra esa brecha: nadie le avisa al siguiente usuario de que su compañero ya detectó el fraude.</p>
 </section>
 
-<!-- ===== 3 ===== -->
+<!-- ===== 2 ===== -->
 <section>
-  <h2>3. Propuesta de valor</h2>
+  <h2>2. Propuesta de valor</h2>
   <div class="quote">«Si tú detectas un engaño, proteges a todos los demás.»</div>
   <p>SpyFox convierte cada reporte individual en protección colectiva. La <b>organización</b> es el dominio del correo institucional: con solo registrarte con tu correo institucional, SpyFox se adapta al contexto y a los engaños reales de tu comunidad. Empieza en la ESPE (<i>espe.edu.ec</i>), pero funciona para cualquier universidad o institución: cada dominio es una organización con su propio aprendizaje.</p>
   <h3>Diferenciación frente a los filtros genéricos</h3>
@@ -174,9 +156,9 @@
   </table>
 </section>
 
-<!-- ===== 4 ===== -->
+<!-- ===== 3 ===== -->
 <section>
-  <h2>4. Cómo funciona</h2>
+  <h2>3. Cómo funciona</h2>
   <p>El flujo es automático y sin fricción: el usuario solo abre sus correos como siempre.</p>
   <figure>
     <svg viewBox="0 0 720 230" width="100%" role="img" aria-label="Flujo de cuatro pasos de SpyFox" font-family="Segoe UI, Arial, sans-serif">
@@ -281,12 +263,12 @@
   </figure>
 </section>
 
-<!-- ===== 5 ===== -->
+<!-- ===== 4 ===== -->
 <section>
-  <h2>5. Recorrido del prototipo</h2>
+  <h2>4. Recorrido del prototipo</h2>
   <p>Las siguientes capturas corresponden al prototipo funcionando en Gmail real con la cuenta institucional de la ESPE.</p>
 
-  <h3>5.1 Un engaño real, confirmado por la comunidad</h3>
+  <h3>4.1 Un engaño real, confirmado por la comunidad</h3>
   <p>El correo «URGENTE - ACTUALIZACION OBLIGATORIA DE DATOS» fue enviado desde una dirección institucional real <i>@espe.edu.ec</i>. SpyFox lo marca como <b>«Engaño confirmado»</b> con 100/100 y enumera cada motivo: enlace a un dominio que imita a <i>espe.edu.ec</i> (+40), enlace engañoso (+25), urgencia (+15), datos sensibles (+25), remitente reportado (+50), confirmado por 2 miembros (+60) e IA local: phishing (+20).</p>
   <figure>
     <img src="capturas/01-engano-confirmado-motivos.png" alt="Panel con engaño confirmado y motivos">
@@ -300,7 +282,7 @@
   </figure>
   <p>Más abajo, el panel incluye la explicación de la IA con una recomendación concreta de qué hacer, el estado de la comunidad y el botón de reporte, que queda marcado como «Reportado a la comunidad». Se informa sin asustar y con una acción clara.</p>
 
-  <h3>5.2 Riesgo medio: SpyFox pide revisar, no bloquea</h3>
+  <h3>4.2 Riesgo medio: SpyFox pide revisar, no bloquea</h3>
   <p>Cuando las reglas no encuentran nada pero la IA local detecta algo sospechoso, SpyFox muestra el chip amarillo <b>«Revisar · 40»</b> junto al nombre del remitente, en la cabecera del mensaje: no es invasivo, no tapa el cuerpo del correo y el panel solo se abre al pulsarlo.</p>
   <figure>
     <img src="capturas/09-riesgo-medio-chip.png" alt="Chip Revisar 40 en la cabecera" style="max-width:88%">
@@ -313,14 +295,14 @@
   <div class="callout"><p><b>Función de suscripción.</b> Este caso lo detectó el análisis de precisión con IA, la capa de pago del modelo de negocio; el prototipo la muestra activada. Las reglas fijas, gratuitas, no encontraron nada.</p></div>
   <div class="callout amber"><p><b>Criterio de diseño honesto.</b> La IA solo puede <i>subir</i> el riesgo, nunca bajarlo, y en este caso la decisión final es del usuario: SpyFox le pide revisar con cuidado en lugar de bloquear. Así se evitan falsas certezas y la herramienta gana confianza.</p></div>
 
-  <h3>5.3 Correo confiable</h3>
+  <h3>4.3 Correo confiable</h3>
   <p>Un correo legítimo muestra <b>«Correo confiable · 0/100»</b>. En la captura, la IA todavía trabaja («Revisando con IA local…») y la comunidad no registra reportes de la organización: la protección es visible incluso cuando todo está bien, sin generar ruido.</p>
   <figure>
     <img src="capturas/03-correo-confiable.png" alt="Correo confiable 0/100">
     <figcaption><b>Figura 7.</b> Correo confiable (0/100) mientras la IA local termina su revisión.</figcaption>
   </figure>
 
-  <h3>5.4 El popup de la extensión</h3>
+  <h3>4.4 El popup de la extensión</h3>
   <p>Al pulsar el ícono del zorro se abre un resumen con los contadores <b>Analizados, Sospechosos y Reportados</b> y el historial de los últimos correos con su nivel: <span class="pill r">Falso</span> <span class="pill a">Revisar</span> <span class="pill g">Confiable</span>. El historial guarda remitente, asunto, nivel, puntaje y fecha, nunca el cuerpo del correo.</p>
   <div class="row" style="align-items:center">
     <figure style="flex:0 0 34%">
@@ -340,7 +322,7 @@
     <figcaption><b>Figura 10.</b> Lista personal de cuentas reportadas.</figcaption>
   </figure>
 
-  <h3>5.5 Indicadores de la comunidad</h3>
+  <h3>4.5 Indicadores de la comunidad</h3>
   <p>La pestaña <b>Comunidad</b> convierte el esfuerzo individual en impacto medible: <i>Mis reportes</i> (15), <i>Confirmados</i> (13), «Tus reportes protegieron a 320 compañeros», y los indicadores de la organización: <i>Ataques frenados</i> (3819), <i>Cuentas etiquetadas</i> (47) y <i>Miembros</i> (1286). Es el argumento comercial más visible: cada usuario ve el valor que aporta.</p>
   <figure>
     <img src="capturas/06-popup-comunidad.png" alt="Popup, comunidad" style="max-width:85%">
@@ -352,7 +334,7 @@
     <figcaption><b>Figura 12.</b> Ajustes de IA y páginas de presentación.</figcaption>
   </figure>
 
-  <h3>5.6 Ajustes y panel institucional</h3>
+  <h3>4.6 Ajustes y panel institucional</h3>
   <p>En <b>Ajustes</b> se ve que la <b>IA integrada de Chrome</b> está activa, y se puede elegir un modelo de <b>Ollama</b> como alternativa en equipos menos potentes. El análisis de precisión con IA es la función de suscripción y el prototipo la muestra activada. Allí mismo se abren las páginas de presentación: <i>Proceso en vivo</i> (muestra paso a paso cómo se analiza cada correo) y el <i>Panel institucional</i>.</p>
   <p>El <b>Panel institucional (demo)</b> muestra la visión del plan institucional: lo que vería una universidad con datos agregados de los reportes de su comunidad (tipos de engaño, campañas, dominios más reportados), sin acceder al contenido de ningún correo. <b>Los datos son de demostración y las acciones (bloquear, suspender, avisar) son simuladas.</b></p>
   <figure>
@@ -361,9 +343,9 @@
   </figure>
 </section>
 
-<!-- ===== 6 ===== -->
+<!-- ===== 5 ===== -->
 <section>
-  <h2>6. Motor de detección</h2>
+  <h2>5. Motor de detección</h2>
   <p>El motor combina reglas transparentes con la opinión de una IA local. Cada regla suma una sola vez por correo y el puntaje mostrado se limita a 100. El resultado se traduce en un semáforo:</p>
   <table style="width:auto">
     <thead><tr><th>Nivel</th><th>Puntaje</th><th>Chip</th></tr></thead>
@@ -400,9 +382,9 @@
   </div>
 </section>
 
-<!-- ===== 7 ===== -->
+<!-- ===== 6 ===== -->
 <section class="flow">
-  <h2>7. Privacidad y seguridad</h2>
+  <h2>6. Privacidad y seguridad</h2>
   <div class="callout green"><p><b>El contenido del correo nunca sale del equipo.</b> Solo se comparte la huella de la cuenta que el usuario decide reportar.</p></div>
   <ul class="tight">
     <li><b>Huellas, no datos.</b> Un reporte envía únicamente la organización y dos huellas: SHA-256(<i>org|correo del remitente</i>) y SHA-256(<i>org|correo del usuario</i>). Nunca viajan el asunto, el cuerpo, los enlaces ni los nombres.</li>
@@ -418,11 +400,11 @@
   <li>Las huellas son seudónimas, no anónimas: quien conozca una dirección puede calcular su huella. Se evaluarán mecanismos adicionales de protección.</li></ul></div>
 </section>
 
-<!-- ===== 8 ===== -->
+<!-- ===== 7 ===== -->
 <section class="flow">
-  <h2>8. Validación del prototipo</h2>
+  <h2>7. Validación del prototipo</h2>
   <div class="cards">
-    <div class="card"><h4>Gmail real</h4><p>Probado con cuentas institucionales en Gmail real, con correos reales como el caso de la sección 5.1.</p></div>
+    <div class="card"><h4>Gmail real</h4><p>Probado con cuentas institucionales en Gmail real, con correos reales como el caso de la sección 4.1.</p></div>
     <div class="card"><h4>16 casos del analizador</h4><p>Pruebas automáticas de reglas y de combinación con la IA (<i>test.html</i>).</p></div>
     <div class="card"><h4>47 comprobaciones de interfaz</h4><p>Pruebas automáticas de la interfaz (<i>preview.html?prueba=1</i>).</p></div>
   </div>
@@ -430,9 +412,9 @@
   <p>Estos resultados respaldan que el prototipo no es una maqueta: es una solución que opera de principio a fin sobre correo y datos reales.</p>
 </section>
 
-<!-- ===== 9 ===== -->
+<!-- ===== 8 ===== -->
 <section class="flow">
-  <h2>9. Modelo de negocio y escalabilidad</h2>
+  <h2>8. Modelo de negocio y escalabilidad</h2>
   <p><b>Adopción de abajo hacia arriba.</b> La protección es <b>gratuita para los estudiantes</b>: se instalan la extensión y se registran con su correo institucional. Cada dominio es una organización, así que el servicio parte en la ESPE y puede replicarse en otras universidades de Latinoamérica sin rediseñar el producto.</p>
   <h3>Tres niveles de servicio</h3>
   <div class="cards">
@@ -460,9 +442,9 @@
   </figure>
 </section>
 
-<!-- ===== 10 ===== -->
+<!-- ===== 9 ===== -->
 <section class="flow">
-  <h2>10. Hoja de ruta</h2>
+  <h2>9. Hoja de ruta</h2>
   <table>
     <thead><tr><th style="width:5%">#</th><th style="width:33%">Hito</th><th>Objetivo</th></tr></thead>
     <tbody>
@@ -475,9 +457,9 @@
   </table>
 </section>
 
-<!-- ===== 11 ===== -->
+<!-- ===== 10 ===== -->
 <section>
-  <h2>11. Equipo</h2>
+  <h2>10. Equipo</h2>
   <p>SpyFox nace de un equipo multidisciplinario que combina <b>ciberseguridad</b>, <b>desarrollo de software</b> e <b>inteligencia artificial</b>, y que trabaja el proyecto desde la asignatura de Emprendimiento (NRC 33353) de la Universidad de las Fuerzas Armadas ESPE.</p>
   <table>
     <thead><tr><th>Integrante</th></tr></thead>
@@ -487,9 +469,9 @@
   </table>
 </section>
 
-<!-- ===== 12 ===== -->
+<!-- ===== 11 ===== -->
 <section class="flow">
-  <h2>12. Conclusión y llamado a la acción</h2>
+  <h2>11. Conclusión y llamado a la acción</h2>
   <p>El prototipo demuestra que la idea funciona: detecta engaños reales, incluso los que llegan desde cuentas institucionales legítimas, explica cada decisión, protege la privacidad y convierte cada reporte en protección para toda la comunidad.</p>
   <p>El modelo es claro: protección esencial gratuita que hace crecer la red, una suscripción por la precisión de la IA y un plan institucional de inteligencia de amenazas, sin vender jamás datos personales.</p>
   <div class="quote">«Si tú detectas un engaño, proteges a todos los demás.»</div>
