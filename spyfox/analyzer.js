@@ -273,11 +273,13 @@
 
     const reasons = [];
     let puntaje = 0;
+    // regla   = nombre de la regla en PUNTOS (lo usa la página "Proceso en vivo")
     // texto   = explicación para el estudiante (se muestra en el banner)
     // informe = la misma señal redactada para el reporte a TICS
-    function sumar(puntos, texto, informe) {
+    function sumar(regla, texto, informe) {
+      const puntos = PUNTOS[regla];
       puntaje += puntos;
-      reasons.push({ puntos: puntos, texto: texto, informe: informe || texto });
+      reasons.push({ regla: regla, puntos: puntos, texto: texto, informe: informe || texto });
     }
 
     // --- Regla 1: el nombre (o la dirección) dice ESPE, el dominio no -----
@@ -285,13 +287,13 @@
       const enNombre = palabras(nombre).filter(function (p) { return PALABRAS_ESPE.includes(p); });
       const enUsuario = palabras(usuario).filter(function (p) { return PALABRAS_ESPE.includes(p); });
       if (enNombre.length) {
-        sumar(PUNTOS.NOMBRE_ESPE,
+        sumar('NOMBRE_ESPE',
           'El nombre dice "' + nombre + '" pero el correo viene de ' + email +
           ', no de @' + DOMINIO_OFICIAL + '.',
           'El nombre visible es "' + nombre + '", pero la dirección real (' + email +
           ') no pertenece a ' + DOMINIO_OFICIAL + '.');
       } else if (enUsuario.length) {
-        sumar(PUNTOS.NOMBRE_ESPE,
+        sumar('NOMBRE_ESPE',
           'La dirección ' + email + ' intenta parecer de la ESPE ("' + enUsuario[0] +
           '"), pero no termina en @' + DOMINIO_OFICIAL + '.',
           'La dirección ' + email + ' intenta parecer institucional, pero no pertenece a ' +
@@ -301,14 +303,14 @@
 
     // --- Regla 2: dominio parecido al oficial (remitente o enlaces) -------
     if (esDominioParecido(dominio)) {
-      sumar(PUNTOS.DOMINIO_PARECIDO,
+      sumar('DOMINIO_PARECIDO',
         'El dominio "' + dominio + '" imita al oficial "' + DOMINIO_OFICIAL +
         '", pero NO es el mismo.',
         'El dominio del remitente (' + dominio + ') imita al dominio oficial ' + DOMINIO_OFICIAL + '.');
     } else {
       const imitador = enlaces.find(function (e) { return esDominioParecido(e.host); });
       if (imitador) {
-        sumar(PUNTOS.DOMINIO_PARECIDO,
+        sumar('DOMINIO_PARECIDO',
           'Un enlace lleva a "' + imitador.host + '", una página que imita al dominio oficial "' +
           DOMINIO_OFICIAL + '". Puede ser una página clonada para robar tu clave.',
           'Contiene un enlace hacia ' + imitador.host + ', un dominio que imita al oficial y ' +
@@ -322,7 +324,7 @@
       return mostrado && !mismoSitio(mostrado, e.host);
     });
     if (enganoso) {
-      sumar(PUNTOS.ENLACE_ENGANOSO,
+      sumar('ENLACE_ENGANOSO',
         'Un enlace muestra "' + dominioEnTexto(enganoso.texto) + '" pero en realidad lleva a "' +
         enganoso.host + '".',
         'Un enlace muestra la dirección ' + dominioEnTexto(enganoso.texto) +
@@ -332,7 +334,7 @@
     // --- Regla 4: acortadores o direcciones IP ----------------------------
     const raro = enlaces.find(function (e) { return esAcortador(e.host) || esIP(e.host); });
     if (raro) {
-      sumar(PUNTOS.ACORTADOR_O_IP, esIP(raro.host)
+      sumar('ACORTADOR_O_IP', esIP(raro.host)
         ? 'Un enlace usa una dirección numérica (' + raro.host + ') en lugar de un nombre de sitio.'
         : 'Un enlace usa un acortador (' + raro.host + ') que oculta el destino real.',
         esIP(raro.host)
@@ -343,7 +345,7 @@
     // --- Regla 5: lenguaje de urgencia ------------------------------------
     const urgencia = buscarFrases(textoCompleto, FRASES_URGENCIA);
     if (urgencia.length) {
-      sumar(PUNTOS.URGENCIA,
+      sumar('URGENCIA',
         'Te presiona para actuar rápido: ' + listar(urgencia.slice(0, 4)) + '.',
         'Usa un tono de urgencia o amenaza (' + listar(urgencia.slice(0, 4)) + ').');
     }
@@ -351,7 +353,7 @@
     // --- Regla 6: pide datos sensibles o dinero ---------------------------
     const sensibles = buscarFrases(textoCompleto, FRASES_SENSIBLES);
     if (sensibles.length) {
-      sumar(PUNTOS.DATOS_SENSIBLES,
+      sumar('DATOS_SENSIBLES',
         'Pide datos personales o dinero: ' + listar(sensibles.slice(0, 4)) +
         '. La ESPE nunca te pedirá tu contraseña por correo.',
         informeSensibles(sensibles));
@@ -359,7 +361,7 @@
 
     // --- Regla 7: remitente reportado -------------------------------------
     if (email && reportados.includes(email)) {
-      sumar(PUNTOS.REPORTADO, 'Ya reportaste a ' + email + ' como remitente falso.',
+      sumar('REPORTADO', 'Ya reportaste a ' + email + ' como remitente falso.',
         'Ya había reportado anteriormente a este remitente.');
     }
 
@@ -406,7 +408,7 @@
     const texto = 'Opinión de la IA local: ' +
       (ia.veredicto === 'phishing' ? 'phishing' : 'sospechoso') +
       ', con ' + ia.confianza + ' % de confianza (detalle abajo).';
-    combinado.reasons.push({ puntos: puntos, texto: texto, ia: true });
+    combinado.reasons.push({ regla: 'IA', puntos: puntos, texto: texto, ia: true });
 
     combinado.scoreBruto = resultado.scoreBruto + puntos;
     combinado.score = Math.min(combinado.scoreBruto, PUNTAJE_MAXIMO);
@@ -430,6 +432,8 @@
     esDominioParecido: esDominioParecido,
     dominioDeEmail: dominioDeEmail,
     PUNTOS: PUNTOS,
+    UMBRAL_AMARILLO: UMBRAL_AMARILLO,
+    UMBRAL_ROJO: UMBRAL_ROJO,
     DOMINIO_OFICIAL: DOMINIO_OFICIAL
   };
   global.SpyFoxAnalyzer = api;

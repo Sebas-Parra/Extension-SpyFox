@@ -24,6 +24,8 @@ spyfox/
 ├── analyzer.js     → motor de reglas: analyzeEmail(datos) devuelve { score, level, reasons }; combinarConIA() suma la IA
 ├── styles.css      → estilos del banner (todas las clases empiezan con "spyfox-")
 ├── popup.html/js/css → ventana del ícono: historial, reportados, contadores y ajustes (TICS e IA)
+├── panel.html/js/css → panel de TICS (prototipo): reportes en vivo + datos de demostración
+├── proceso.html/js/css → "Proceso en vivo": muestra paso a paso cómo se analiza cada correo
 ├── icons/          → íconos de 16, 48 y 128 px
 ├── test.html       → pruebas del analizador: 9 casos de reglas + 3 de combinación con IA
 └── README.md
@@ -61,6 +63,30 @@ El correo está redactado como lo escribiría un estudiante: saludo, los datos d
 **Por qué no se envía solo:** para mandar correos sin mostrarlos, la extensión necesitaría permiso para enviar correos en nombre del usuario (API de Gmail con inicio de sesión de Google), un permiso muy delicado. Así, además, el estudiante ve exactamente qué comparte.
 
 **Configurar la dirección:** popup → pestaña **Ajustes** → *Correo de TICS* → Guardar. Pidan la dirección oficial a TICS; para la demo pueden usar una de ustedes. Si no hay dirección guardada, el correo se abre igual y solo hay que escribir el destinatario. Desde la misma pestaña se puede desactivar el envío a TICS.
+
+### Proceso en vivo
+
+Muestra **por dentro** cómo SpyFox revisa cada correo, para explicarlo en la presentación. Se abre desde el popup → **Ajustes** → **Ver proceso en vivo**. Pongan esa pestaña al lado de Gmail: al abrir un correo, la página avanza sola por 5 pasos:
+
+1. **Lee el correo:** nombre que muestra, dirección real, dominio (oficial o no), asunto, tamaño del texto y enlaces (lo que dicen y a dónde llevan).
+2. **Revisa las reglas** una por una, con *Sí +puntos* o *No* y la explicación de cada señal encontrada.
+3. **Calcula el riesgo** de las reglas en una barra de 0 a 100 con las zonas verde, amarilla y roja.
+4. **Consulta a la IA local** en tiempo real, mostrando sus 7 pasos internos: elige el motor (Chrome u Ollama), verifica datos antes de preguntar (si el dominio es oficial y a dónde lleva cada enlace), arma las instrucciones (con el correo entre etiquetas `<correo>` para que no pueda darle órdenes), envía el correo exigiendo un formato fijo, espera la respuesta con un contador, revisa que la respuesta sea válida y la convierte en puntos. Al final muestra el veredicto, la confianza, las razones y cuánto tardó.
+5. **Decide y avisa:** suma reglas + IA y muestra el resultado final, igual al aviso de Gmail.
+
+Las reglas tardan milisegundos; la página las muestra más lento a propósito para que el público las siga (selector **Velocidad**). **Repetir** vuelve a mostrar la animación del último correo.
+
+### Panel de TICS (prototipo)
+
+Simula lo que vería el equipo de TICS al recibir los reportes. Se abre desde el popup → **Ajustes** → **Abrir panel de TICS (demo)**.
+
+- Cada vez que alguien pulsa **"Reportar como falso"**, el reporte aparece **al instante** en el panel, marcado como **En vivo** y **Nuevo**, con un aviso "Nuevo reporte recibido". Los indicadores y el gráfico se actualizan solos.
+- Muestra indicadores, reportes por día, tipos de engaño, campañas, dominios más reportados y una tabla con buscador y filtros. Al hacer clic en un correo se ven el remitente real, las señales, los enlaces engañosos, el contenido y el historial.
+- Los botones (bloquear, suspender cuenta, avisar a los estudiantes, falso positivo) son **simulados**: solo cambian el estado en pantalla.
+- El resto de reportes son **datos de demostración** ficticios para que el panel no se vea vacío. **Borrar reportes en vivo** deja solo esos.
+- **Limitación:** los reportes en vivo se guardan en `chrome.storage` de ese navegador, así que el panel solo ve los reportes hechos en la misma computadora. Para un sistema real haría falta un servidor o base de datos compartida.
+
+**Demo sugerida:** abre el panel en una pestaña y Gmail en otra; reporta un correo falso y vuelve al panel para verlo llegar.
 
 ### IA local gratuita (automática)
 
@@ -207,6 +233,8 @@ Las palabras se comparan como **palabras completas**: "pago" no se activa con "p
 | `spyfoxVistos` | Claves de correos ya contados, para no contarlos dos veces |
 | `spyfoxIA` | Ajustes de la IA: activada o no, y modelo de Ollama |
 | `spyfoxTics` | Ajustes del reporte a TICS: activado o no, y dirección de correo |
+| `spyfoxPanelTics` | Reportes completos que muestra el panel de TICS (máximo 50) |
+| `spyfoxProceso` | Paso a paso del último correo analizado (lo dibuja proceso.html) |
 
 Para borrar todo: popup → **Borrar historial y contadores**, o quitar la extensión.
 

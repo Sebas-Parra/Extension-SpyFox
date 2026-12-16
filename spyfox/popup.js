@@ -175,6 +175,14 @@
     $('tics-activo').checked = ajustes.activo;
     $('tics-correo').value = ajustes.correo;
   });
+  // Páginas para la presentación, en una pestaña nueva
+  $('btn-panel').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('panel.html') });
+  });
+  $('btn-proceso').addEventListener('click', function () {
+    chrome.tabs.create({ url: chrome.runtime.getURL('proceso.html') });
+  });
+
   $('tics-activo').addEventListener('change', function () {
     guardarAjustesTics({ activo: $('tics-activo').checked });
   });

@@ -293,6 +293,12 @@ async function estadoIA() {
 // ===== Mensajes desde content.js y popup.js ===============================
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
+  // Al instalar o recargar la extensión, anotamos la hora: las pestañas de Gmail
+  // abiertas antes siguen con el código viejo hasta recargarlas (proceso.html lo avisa).
+  chrome.runtime.onInstalled.addListener(function () {
+    chrome.storage.local.set({ spyfoxInstalado: Date.now() });
+  });
+
   chrome.runtime.onMessage.addListener(function (mensaje, remitente, responder) {
     if (remitente.id !== chrome.runtime.id) return false; // solo nuestra extensión
     if (mensaje?.tipo === 'analizar-ia') {

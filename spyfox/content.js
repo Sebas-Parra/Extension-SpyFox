@@ -36,8 +36,11 @@
     reportados: 'spyfoxReportados',   // remitentes reportados como falsos
     contadores: 'spyfoxContadores',   // { analizados, sospechosos }
     vistos: 'spyfoxVistos',           // [[clave, nivel], ...] para no contar dos veces
-    tics: 'spyfoxTics'                // { activo, correo } para enviar reportes a TICS
+    tics: 'spyfoxTics',               // { activo, correo } para enviar reportes a TICS
+    panel: 'spyfoxPanelTics',         // reportes completos que ve el panel de TICS (panel.html)
+    proceso: 'spyfoxProceso'          // paso a paso del último análisis (proceso.html)
   };
+  const MAX_PANEL = 50;
   const MAX_HISTORIAL = 20;
   const MAX_VISTOS = 1000;
   const ESPERA_MS = 300; // espera tras el último cambio del HTML antes de analizar
@@ -183,7 +186,9 @@
         entrada.ia.estado === 'desactivada')) return;
 
     entrada.ia = { estado: 'pendiente' };
+    entrada.iaInicio = Date.now();
     redibujar(entrada);
+    publicarProceso(entrada);
 
     const enviar = {
       tipo: 'analizar-ia',
@@ -201,13 +206,70 @@
         entrada.ia = error || !respuesta
           ? { estado: 'error', error: 'No se pudo contactar al módulo de IA.' }
           : respuesta;
+        entrada.iaMs = Date.now() - entrada.iaInicio;
         redibujar(entrada);
+        publicarProceso(entrada);
         if (entrada.ia.estado === 'listo') registrarEnHistorial(entrada.datos, resultadoDe(entrada));
       });
     } catch (e) {
       entrada.ia = { estado: 'error', error: 'La extensión se recargó. Recarga Gmail.' };
       redibujar(entrada);
     }
+  }
+
+  // ===== Proceso en vivo (proceso.html) ====================================
+
+  /**
+   * Guarda el paso a paso del análisis de un correo para la página
+   * "Proceso en vivo", que lo muestra animado mientras ocurre.
+   * Se llama al abrir el correo y cada vez que cambia el estado de la IA.
+   */
+  function publicarProceso(entrada) {
+    const datos = entrada.datos;
+    const ia = entrada.ia || { estado: 'esperando' }; // la IA aún no empieza
+    const final = resultadoDe(entrada);
+    const proceso = {
+      id: entrada.idProceso,
+      abierto: entrada.abierto,
+      cacheado: !!entrada.cacheado,
+      datos: {
+        nombre: datos.nombre,
+        email: datos.email,
+        dominio: entrada.reglas.dominio,
+        oficial: entrada.reglas.oficial,
+        asunto: datos.asunto,
+        largo: datos.cuerpo.length,
+        enlaces: datos.enlaces.slice(0, 6).map(function (e) {
+          let destino = '';
+          try { destino = new URL(e.href).hostname; } catch (err) { destino = '(no es una web)'; }
+          return { texto: (e.texto || '').slice(0, 80), destino: destino };
+        }),
+        totalEnlaces: datos.enlaces.length
+      },
+      reglas: {
+        score: entrada.reglas.score,
+        scoreBruto: entrada.reglas.scoreBruto,
+        level: entrada.reglas.level,
+        reasons: entrada.reglas.reasons,
+        ms: entrada.msReglas || 0
+      },
+      ia: {
+        estado: ia.estado,
+        motor: ia.motor || '',
+        veredicto: ia.veredicto || '',
+        confianza: ia.confianza || 0,
+        suplanta_a: ia.suplanta_a || '',
+        razones: ia.razones || [],
+        recomendacion: ia.recomendacion || '',
+        error: ia.error || '',
+        inicio: entrada.iaInicio || 0,
+        ms: entrada.iaMs || 0
+      },
+      final: { score: final.score, level: final.level, reasons: final.reasons }
+    };
+    const cambios = {};
+    cambios[CLAVES.proceso] = proceso;
+    guardar(cambios);
   }
 
   /** Vuelve a dibujar en pantalla los banners de un correo (si están visibles) */
@@ -449,6 +511,7 @@
           ? 'Reportado. Se abrió un correo para TICS en otra pestaña: revísalo y pulsa Enviar. Si puedes, adjunta el mensaje original (menú de tres puntos > Descargar mensaje).'
           : 'Reportado. Se abrió un correo para TICS: escribe su dirección y pulsa Enviar (puedes guardarla en el popup, pestaña Ajustes).';
       }
+      guardarReportePanel(entrada);
       reportarRemitente(datos).then(function () {
         // Volvemos a aplicar las reglas ya con el remitente en la lista (+50 puntos)
         actualizarEntrada(entrada, mensaje);
@@ -550,6 +613,61 @@
     });
   }
 
+  /** Clasifica el engaño para el panel de TICS según lo que pide el correo */
+  function tipoDeEngano(datos) {
+    const t = SpyFoxAnalyzer.normalizar(datos.asunto + ' ' + datos.cuerpo);
+    if (/contrasena|clave|password|usuario y/.test(t)) return 'Robo de contraseñas';
+    if (/beca|premio|sorteo|ganaste|ganador/.test(t)) return 'Beca o premio falso';
+    if (/pago|pagar|pague|transferencia|deposit|matricula|valores/.test(t)) return 'Cobro falso';
+    return 'Suplantación de autoridades';
+  }
+
+  /**
+   * Guarda el reporte completo para el panel de TICS (panel.html).
+   * El panel escucha chrome.storage y lo muestra apenas se guarda.
+   */
+  function guardarReportePanel(entrada) {
+    const datos = entrada.datos;
+    const resultado = resultadoDe(entrada);
+    const ia = entrada.ia && entrada.ia.estado === 'listo' ? entrada.ia : null;
+    const ahora = Date.now();
+    const enlaces = datos.enlaces.map(function (e) {
+      try {
+        const url = new URL(e.href);
+        if (!/^https?:$/.test(url.protocol)) return null;
+        return { texto: e.texto || url.hostname, destino: (url.hostname + url.pathname).replace(/\/$/, '') };
+      } catch (err) { return null; }
+    }).filter(Boolean).slice(0, 5);
+
+    const reporte = {
+      id: 'v' + ahora.toString(36),
+      clave: datos.clave,
+      fecha: ahora,
+      estado: 'nuevo',
+      nombre: datos.nombre || datos.email,
+      email: datos.email,
+      suplanta: (ia && ia.suplanta_a) || '',
+      asunto: datos.asunto || '(sin asunto)',
+      tipo: tipoDeEngano(datos),
+      riesgo: resultado.score,
+      ia: ia ? { veredicto: ia.veredicto, confianza: ia.confianza } : null,
+      reportes: 1,
+      senales: resultado.reasons.filter(function (r) { return !r.ia; }).map(function (r) { return r.informe; }),
+      enlaces: enlaces,
+      extracto: datos.cuerpo.slice(0, 1500),
+      historial: [{ fecha: ahora, texto: 'Reporte recibido desde SpyFox (botón "Reportar como falso").' }]
+    };
+
+    return enFila(async function () {
+      const r = await leer(CLAVES.panel);
+      const lista = (r[CLAVES.panel] || []).filter(function (x) { return x.clave !== datos.clave; });
+      lista.unshift(reporte);
+      const cambios = {};
+      cambios[CLAVES.panel] = lista.slice(0, MAX_PANEL);
+      await guardar(cambios);
+    });
+  }
+
   async function cargarReportados() {
     const r = await leer(CLAVES.reportados);
     reportados = (r[CLAVES.reportados] || []).map(function (x) { return String(x.email).toLowerCase(); });
@@ -588,15 +706,23 @@
     // Si ya analizamos este mismo correo (p. ej. al volver atrás y abrirlo
     // de nuevo) reutilizamos el resultado y no lo contamos otra vez.
     let entrada = cache.get(datos.clave);
-    if (!entrada) {
+    if (entrada) {
+      entrada.cacheado = true;
+    } else {
+      const inicio = performance.now();
       entrada = { datos: datos, reglas: analizar(datos), ia: null };
+      entrada.msReglas = performance.now() - inicio;
       cache.set(datos.clave, entrada);
       registrarEnHistorial(datos, resultadoDe(entrada));
     }
+    // Cada vez que se abre el correo, la página "Proceso en vivo" lo muestra de nuevo
+    entrada.abierto = Date.now();
+    entrada.idProceso = datos.clave + ':' + entrada.abierto;
 
     cuerpo.dataset.spyfox = 'hecho';
     cuerpo.dataset.spyfoxClave = datos.clave;
     insertarBanner(cuerpo, entrada);
+    publicarProceso(entrada);
 
     // La IA revisa el correo automáticamente (si falló antes, lo reintenta)
     pedirIA(entrada);
@@ -631,6 +757,8 @@
   // ===== Inicio ============================================================
 
   async function iniciar() {
+    // Avisa a la página "Proceso en vivo" que Gmail ya tiene esta versión cargada
+    guardar({ spyfoxGmail: { conectado: Date.now() } });
     await cargarReportados();
     const guardadoTics = await leer(CLAVES.tics);
     ajustesTics = Object.assign(ajustesTics, guardadoTics[CLAVES.tics] || {});

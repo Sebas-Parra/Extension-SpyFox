@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpyFox · Panel de TICS</title>
+<!--
+  Panel de TICS (prototipo). Se abre desde el popup de SpyFox.
+  Muestra EN VIVO los reportes hechos con "Reportar como falso" en este navegador
+  (chrome.storage, clave spyfoxPanelTics) junto con datos de demostración ficticios.
+  Las acciones (bloquear, avisar...) son simuladas: no bloquean ni envían nada.
+-->
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+
+<header class="barra">
+  <img src="icons/icon48.png" alt="">
+  <div>
+    <h1>SpyFox · Panel de TICS</h1>
+    <div class="sub">Reportes de correos falsos enviados por los estudiantes</div>
+  </div>
+  <div class="derecha">
+    <span class="actualizado" id="estado-conexion">Conectado a SpyFox</span>
+    <span class="usuario"><span class="avatar">TI</span>Equipo TICS</span>
+  </div>
+</header>
+<div class="aviso-demo">Los reportes marcados <strong>En vivo</strong> llegan desde SpyFox en este navegador. El resto son datos de demostración y las acciones son simuladas.</div>
+
+<main>
+  <div class="encabezado">
+    <div>
+      <h2>Resumen de los últimos 14 días</h2>
+      <p id="rango"></p>
+    </div>
+    <button type="button" class="boton" id="btn-reiniciar" hidden>Borrar reportes en vivo</button>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Indicadores principales"></section>
+
+  <div class="fila-2">
+    <section class="tarjeta grafico">
+      <header>
+        <h3>Reportes por día</h3>
+        <span class="nota" id="nota-semana"></span>
+      </header>
+      <div id="grafico"></div>
+      <div class="leyenda"><span>Días anteriores</span><span class="hoy" id="leyenda-hoy">Hoy</span></div>
+    </section>
+
+    <section class="tarjeta">
+      <header>
+        <h3>Tipo de engaño</h3>
+        <span class="nota">Reportes de estudiantes</span>
+      </header>
+      <ul class="lista-barras" id="tipos"></ul>
+    </section>
+  </div>
+
+  <div class="fila-2b">
+    <section class="tarjeta">
+      <header>
+        <h3>Campañas detectadas</h3>
+        <span class="nota">Correos parecidos enviados a muchos estudiantes</span>
+      </header>
+      <ul class="campanas" id="campanas"></ul>
+    </section>
+
+    <section class="tarjeta">
+      <header>
+        <h3>Dominios más reportados</h3>
+        <span class="nota">Origen de los correos</span>
+      </header>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Dominio</th><th>Tipo</th><th class="derecha">Reportes</th><th>Estado</th></tr></thead>
+          <tbody id="dominios"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="tarjeta">
+    <header>
+      <h3>Correos reportados</h3>
+      <span class="nota" id="conteo-tabla"></span>
+    </header>
+    <div class="herramientas" style="margin-bottom: 14px;">
+      <input type="search" id="buscar" placeholder="Buscar remitente o asunto" aria-label="Buscar remitente o asunto">
+      <select id="filtro-estado" aria-label="Filtrar por estado">
+        <option value="">Todos los estados</option>
+        <option value="nuevo">Nuevo</option>
+        <option value="revision">En revisión</option>
+        <option value="bloqueado">Bloqueado</option>
+        <option value="descartado">Falso positivo</option>
+      </select>
+      <select id="filtro-riesgo" aria-label="Filtrar por riesgo">
+        <option value="">Cualquier riesgo</option>
+        <option value="alto">Riesgo alto</option>
+        <option value="medio">Riesgo medio</option>
+        <option value="bajo">Riesgo bajo</option>
+      </select>
+      <select id="orden" aria-label="Ordenar">
+        <option value="fecha">Más recientes</option>
+        <option value="reportes">Más reportados</option>
+        <option value="riesgo">Mayor riesgo</option>
+      </select>
+    </div>
+    <div class="tabla-scroll">
+      <table id="tabla-reportes">
+        <thead>
+          <tr>
+            <th>Recibido</th>
+            <th>Remitente</th>
+            <th>Asunto</th>
+            <th>Riesgo</th>
+            <th>IA</th>
+            <th class="derecha">Reportes</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="velo" id="velo"></div>
+<aside class="detalle" id="detalle" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" aria-hidden="true">
+  <div class="cabeza">
+    <h3 id="detalle-titulo"></h3>
+    <button class="cerrar" id="cerrar" aria-label="Cerrar detalle">&times;</button>
+  </div>
+  <div class="cuerpo" id="detalle-cuerpo"></div>
+  <div class="pie" id="detalle-acciones"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="panel.js"></script>
+</body>
+</html>
