@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SpyFox: protección comunitaria contra correos falsos. Informe del prototipo funcional</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 22mm 20mm;
+    @bottom-center { content: counter(page); font: 9pt "Segoe UI", Arial, sans-serif; color: #5b6676; }
+    @bottom-left { content: "SpyFox · Informe del prototipo"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a93a1; }
+  }
+  @page :first { margin: 0; @bottom-center { content: none; } @bottom-left { content: none; } }
+  :root { --navy:#0b1f3a; --red:#b42318; --amber:#f5b301; --amberText:#8a4b00; --green:#11663c; --grey:#5b6676; --line:#d5dae2; --soft:#f3f5f8; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2733; margin: 0; }
+  h1,h2,h3 { color: var(--navy); line-height: 1.2; }
+  h2 { font-size: 17pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2.5px solid var(--red); break-after: avoid; }
+  h3 { font-size: 12pt; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 3mm; text-align: justify; hyphens: auto; }
+  section { break-before: page; }
+  section.flow { break-before: auto; margin-top: 9mm; }
+  b, strong { color: var(--navy); }
+
+  /* Portada */
+  .cover { height: 297mm; width: 210mm; position: relative; background: #fff; overflow: hidden; break-after: page; }
+  .cover .band { background: var(--navy); color: #fff; padding: 22mm 24mm 16mm; height: 150mm; position: relative; }
+  .cover .band::after { content:""; position:absolute; left:0; right:0; bottom:0; height: 3mm; background: var(--red); }
+  .cover .uni { font-size: 12pt; letter-spacing: .06em; text-transform: uppercase; opacity: .95; margin-top: 8mm; }
+  .cover .course { font-size: 11pt; opacity: .8; margin-top: 1.5mm; }
+  .cover h1 { color:#fff; font-size: 29pt; margin: 22mm 0 4mm; max-width: 150mm; }
+  .cover .sub { font-size: 15pt; color: #f5b301; }
+  .cover .logo { position:absolute; right: 24mm; top: 20mm; }
+  .cover .team { padding: 14mm 24mm; }
+  .cover .team h4 { margin:0 0 3mm; color: var(--navy); font-size: 11pt; text-transform: uppercase; letter-spacing:.08em; }
+  .cover .team ul { list-style:none; margin:0; padding:0; font-size: 13pt; line-height: 1.9; }
+  .cover .foot { position:absolute; left:24mm; right:24mm; bottom: 16mm; color: var(--grey); border-top:1px solid var(--line); padding-top:4mm; font-size: 11pt; }
+
+  /* Índice */
+  .toc { break-before: page; }
+  .toc ol { list-style:none; padding:0; margin: 6mm 0 0; font-size: 11.5pt; }
+  .toc li { padding: 2.2mm 0; border-bottom: 1px dotted var(--line); }
+  .toc li span { display:inline-block; width: 11mm; color: var(--red); font-weight: 700; }
+
+  /* Componentes */
+  .callout { border-left: 4px solid var(--navy); background: var(--soft); padding: 3mm 4mm; margin: 4mm 0; break-inside: avoid; }
+  .callout.red { border-color: var(--red); background: #fdf1ef; }
+  .callout.green { border-color: var(--green); background: #eef7f1; }
+  .callout.amber { border-color: var(--amber); background: #fff8e1; color: #3b2a00; }
+  .callout p:last-child { margin-bottom: 0; }
+  .quote { font-size: 14pt; color: var(--navy); font-weight: 600; text-align:center; margin: 6mm 8mm; padding: 4mm 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .source { font-size: 9pt; color: var(--grey); }
+  table { border-collapse: collapse; width: 100%; margin: 3mm 0 5mm; font-size: 9.5pt; break-inside: auto; }
+  th { background: var(--navy); color:#fff; text-align:left; padding: 2mm 2.5mm; font-weight: 600; }
+  td { padding: 1.3mm 2.5mm; border: 1px solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tbody tr:nth-child(even) td { background: #f8f9fb; }
+  td.n { text-align:center; font-weight:700; color: var(--navy); white-space: nowrap; }
+  .pill { display:inline-block; padding: 0 2.5mm; border-radius: 10px; font-weight:700; font-size: 9pt; }
+  .pill.g { background:#e3f3ea; color: var(--green); } .pill.a { background: var(--amber); color:#1d1500; } .pill.r { background:#fbe3e0; color: var(--red); }
+
+  figure { margin: 4mm 0 5mm; break-inside: avoid; text-align:center; }
+  figure img { max-width:100%; border: 1px solid var(--line); border-radius: 2mm; box-shadow: 0 1px 4px rgba(11,31,58,.15); }
+  figcaption { font-size: 9pt; color: var(--grey); margin-top: 1.8mm; text-align:center; }
+  figcaption b { color: var(--navy); }
+  .row { display:flex; gap: 5mm; align-items:flex-start; justify-content:center; break-inside: avoid; }
+  .row figure { flex:1 1 0; margin: 4mm 0 5mm; }
+  .cards { display:flex; gap: 4mm; margin: 4mm 0; break-inside: avoid; }
+  .card { flex:1; border: 1px solid var(--line); border-top: 3px solid var(--red); padding: 3mm; border-radius: 1.5mm; break-inside: avoid; }
+  .card h4 { margin: 0 0 1.5mm; color: var(--navy); font-size: 10.5pt; }
+  .card p { font-size: 9.5pt; margin: 0; text-align:left; }
+  .kpi { display:flex; gap:4mm; margin: 4mm 0; }
+  .kpi div { flex:1; background: var(--navy); color:#fff; padding: 3mm; text-align:center; border-radius: 1.5mm; }
+  .kpi b { display:block; color: var(--amber); font-size: 18pt; }
+  .kpi span { font-size: 8.5pt; }
+  ul.tight { margin: 0 0 3mm; padding-left: 5mm; } ul.tight li { margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<!-- ===== PORTADA ===== -->
+<div class="cover">
+  <div class="band">
+    <svg class="logo" width="70" height="80" viewBox="0 0 70 80" aria-label="Marca SpyFox">
+      <path d="M35 3 L65 14 V38 C65 56 52 69 35 77 C18 69 5 56 5 38 V14 Z" fill="#fff"/>
+      <path d="M35 10 L58 18 V38 C58 52 48 63 35 70 C22 63 12 52 12 38 V18 Z" fill="#0b1f3a"/>
+      <path d="M17 22 L29 31 H41 L53 22 L50 42 L35 62 L20 42 Z" fill="#fff"/>
+      <path d="M26 42 L35 52 L44 42 L35 46 Z" fill="#b42318"/>
+      <circle cx="29" cy="38" r="2" fill="#0b1f3a"/><circle cx="41" cy="38" r="2" fill="#0b1f3a"/>
+    </svg>
+    <div class="uni">Universidad de las Fuerzas Armadas ESPE</div>
+    <div class="course">Emprendimiento · NRC 33353</div>
+    <h1>SpyFox: protección comunitaria contra correos falsos</h1>
+    <div class="sub">Informe del prototipo funcional</div>
+  </div>
+  <div class="team">
+    <h4>Integrantes:</h4>
+    <ul>
+      <li>Josue Guallichico</li>
+      <li>Carlos Hernandez</li>
+      <li>Sebastian Parra</li>
+      <li>Marcelo Pareja</li>
+      <li>Mesias Mariscal</li>
+    </ul>
+  </div>
+  <div class="foot">Sangolquí, diciembre de 2026</div>
+</div>
+
+<!-- ===== ÍNDICE ===== -->
+<div class="toc">
+  <h2>Contenido</h2>
+  <ol>
+    <li><span>1</span>El problema</li>
+    <li><span>2</span>Propuesta de valor</li>
+    <li><span>3</span>Cómo funciona</li>
+    <li><span>4</span>Recorrido del prototipo</li>
+    <li><span>5</span>Motor de detección</li>
+    <li><span>6</span>Privacidad y seguridad</li>
+    <li><span>7</span>Validación del prototipo</li>
+    <li><span>8</span>Modelo de negocio y escalabilidad</li>
+    <li><span>9</span>Hoja de ruta</li>
+    <li><span>10</span>Equipo</li>
+    <li><span>11</span>Conclusión y llamado a la acción</li>
+  </ol>
+</div>
+
+<!-- ===== 1 ===== -->
+<section>
+  <h2>1. El problema</h2>
+  <p>Las instituciones educativas son un objetivo prioritario del <i>phishing</i>: concentran miles de cuentas, usuarios jóvenes y procesos administrativos que dependen del correo. Las cifras publicadas por la industria lo confirman:</p>
+  <ul class="tight">
+    <li>Según Check Point, el sector educativo recibe casi el doble de ataques semanales que cualquier otro.</li>
+    <li>Sophos indica que en educación superior el 52 % de los ataques apunta al correo institucional.</li>
+  </ul>
+  <p class="source">Fuentes: Check Point Research y Sophos.</p>
+  <div class="callout red">
+    <p><b>Hallazgo clave.</b> Los correos más peligrosos provienen de <b>cuentas institucionales comprometidas</b>. Tienen dominio legítimo, remitente conocido y llegan limpios: los filtros perimetrales no los detienen. El engaño se descubre tarde y, mientras tanto, los demás destinatarios siguen expuestos.</p>
+  </div>
+  <p>Además, en las entrevistas del proyecto observamos que los usuarios suelen mirar solo el nombre que muestra el correo («Ing. Pérez») y no la dirección real (<i>perez.docente@gmail.com</i>). Un filtro genérico no cierra esa brecha: nadie le avisa al siguiente usuario de que su compañero ya detectó el fraude.</p>
+</section>
+
+<!-- ===== 2 ===== -->
+<section>
+  <h2>2. Propuesta de valor</h2>
+  <div class="quote">«Si tú detectas un engaño, proteges a todos los demás.»</div>
+  <p>SpyFox convierte cada reporte individual en protección colectiva. La <b>organización</b> es el dominio del correo institucional: con solo registrarte con tu correo institucional, SpyFox se adapta al contexto y a los engaños reales de tu comunidad. Empieza en la ESPE (<i>espe.edu.ec</i>), pero funciona para cualquier universidad o institución: cada dominio es una organización con su propio aprendizaje.</p>
+  <h3>Diferenciación frente a los filtros genéricos</h3>
+  <table>
+    <thead><tr><th style="width:28%">Aspecto</th><th>Filtro genérico</th><th>SpyFox</th></tr></thead>
+    <tbody>
+      <tr><td><b>Cuenta institucional robada</b></td><td>Pasa: el dominio es legítimo.</td><td>Reglas de contenido, IA local y reporte comunitario.</td></tr>
+      <tr><td><b>Aprendizaje</b></td><td>Global y anónimo.</td><td>Por comunidad: aprende de los engaños reales de tu organización.</td></tr>
+      <tr><td><b>Aviso a los demás</b></td><td>Ninguno hasta que se actualiza una lista externa.</td><td>Con 2 reportes, etiqueta «Engaño» para toda la organización.</td></tr>
+      <tr><td><b>Privacidad</b></td><td>El correo se procesa en servidores de terceros.</td><td>El análisis ocurre en el equipo; solo viaja una huella.</td></tr>
+      <tr><td><b>Explicación</b></td><td>Veredicto opaco.</td><td>Puntaje y cada motivo, con recomendación de qué hacer.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== 3 ===== -->
+<section>
+  <h2>3. Cómo funciona</h2>
+  <p>El flujo es automático y sin fricción: el usuario solo abre sus correos como siempre.</p>
+  <figure>
+    <svg viewBox="0 0 720 230" width="100%" role="img" aria-label="Flujo de cuatro pasos de SpyFox" font-family="Segoe UI, Arial, sans-serif">
+      <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b42318"/></marker></defs>
+      <g>
+        <rect x="5" y="20" width="156" height="190" rx="8" fill="#f3f5f8" stroke="#d5dae2"/>
+        <circle cx="30" cy="20" r="15" fill="#b42318"/><text x="30" y="26" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">1</text>
+        <text x="83" y="62" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1f3a">Abres un correo</text>
+        <rect x="45" y="85" width="76" height="52" rx="4" fill="#fff" stroke="#0b1f3a" stroke-width="2"/><path d="M45 89 L83 118 L121 89" fill="none" stroke="#0b1f3a" stroke-width="2"/>
+        <text x="83" y="170" text-anchor="middle" font-size="11" fill="#5b6676">En Gmail, como siempre.</text>
+        <text x="83" y="185" text-anchor="middle" font-size="11" fill="#5b6676">Nada que configurar.</text>
+      </g>
+      <g>
+        <rect x="186" y="20" width="156" height="190" rx="8" fill="#f3f5f8" stroke="#d5dae2"/>
+        <circle cx="211" cy="20" r="15" fill="#b42318"/><text x="211" y="26" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">2</text>
+        <text x="264" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1f3a">Análisis local</text>
+        <rect x="204" y="72" width="120" height="26" rx="13" fill="#0b1f3a"/><text x="264" y="89" text-anchor="middle" fill="#fff" font-size="11">Remitente</text>
+        <rect x="204" y="104" width="120" height="26" rx="13" fill="#0b1f3a"/><text x="264" y="121" text-anchor="middle" fill="#fff" font-size="11">Contenido con IA local</text>
+        <rect x="204" y="136" width="120" height="26" rx="13" fill="#0b1f3a"/><text x="264" y="153" text-anchor="middle" fill="#fff" font-size="11">Enlaces</text>
+        <text x="264" y="190" text-anchor="middle" font-size="11" fill="#5b6676">Todo en tu equipo.</text>
+      </g>
+      <g>
+        <rect x="367" y="20" width="156" height="190" rx="8" fill="#f3f5f8" stroke="#d5dae2"/>
+        <circle cx="392" cy="20" r="15" fill="#b42318"/><text x="392" y="26" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">3</text>
+        <text x="445" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1f3a">Semáforo en un chip</text>
+        <rect x="395" y="76" width="100" height="22" rx="11" fill="#e3f3ea" stroke="#11663c"/><text x="445" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#11663c">Confiable</text>
+        <rect x="395" y="105" width="100" height="22" rx="11" fill="#f5b301"/><text x="445" y="120" text-anchor="middle" font-size="11" font-weight="700" fill="#1d1500">Revisar · 40</text>
+        <rect x="395" y="134" width="100" height="22" rx="11" fill="#b42318"/><text x="445" y="149" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Posible engaño</text>
+        <text x="445" y="185" text-anchor="middle" font-size="11" fill="#5b6676">Junto al remitente.</text>
+      </g>
+      <g>
+        <rect x="548" y="20" width="168" height="190" rx="8" fill="#f3f5f8" stroke="#d5dae2"/>
+        <circle cx="573" cy="20" r="15" fill="#b42318"/><text x="573" y="26" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">4</text>
+        <text x="632" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1f3a">Reporte comunitario</text>
+        <text x="632" y="82" text-anchor="middle" font-size="11" fill="#1d2733">Solo viaja la huella SHA-256</text>
+        <text x="632" y="97" text-anchor="middle" font-size="11" fill="#1d2733">de la cuenta reportada.</text>
+        <rect x="582" y="112" width="100" height="24" rx="4" fill="#fff" stroke="#0b1f3a"/><text x="632" y="128" text-anchor="middle" font-size="10" font-family="Consolas, monospace" fill="#0b1f3a">9f2c…a41e</text>
+        <text x="632" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#b42318">Con 2 miembros se confirma</text>
+        <text x="632" y="177" text-anchor="middle" font-size="11" fill="#b42318">y se etiqueta «Engaño»</text>
+        <text x="632" y="192" text-anchor="middle" font-size="11" fill="#b42318">para toda la organización.</text>
+      </g>
+      <path d="M161 115 H184" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar)"/>
+      <path d="M342 115 H365" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar)"/>
+      <path d="M523 115 H546" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar)"/>
+    </svg>
+    <figcaption><b>Figura 1.</b> Flujo de uso de SpyFox en cuatro pasos.</figcaption>
+  </figure>
+
+  <h3>Arquitectura</h3>
+  <p>La extensión se ejecuta dentro de Gmail (<i>content script</i>), aplica el motor de reglas y consulta a una IA local. Un <i>service worker</i> hace de puente con la IA y con la red comunitaria, que reside en Supabase y solo es accesible mediante funciones RPC validadas.</p>
+  <figure>
+    <svg viewBox="0 0 720 330" width="100%" role="img" aria-label="Arquitectura de SpyFox" font-family="Segoe UI, Arial, sans-serif">
+      <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#0b1f3a"/></marker></defs>
+      <rect x="5" y="5" width="470" height="320" rx="10" fill="#f3f5f8" stroke="#d5dae2" stroke-dasharray="5 3"/>
+      <text x="18" y="25" font-size="12" font-weight="700" fill="#5b6676">EN EL EQUIPO DEL USUARIO (Chrome)</text>
+      <rect x="505" y="5" width="210" height="190" rx="10" fill="#fdf1ef" stroke="#b42318" stroke-dasharray="5 3"/>
+      <text x="518" y="25" font-size="12" font-weight="700" fill="#b42318">EN LA NUBE</text>
+
+      <rect x="25" y="45" width="200" height="62" rx="6" fill="#0b1f3a"/>
+      <text x="125" y="72" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Gmail · content script</text>
+      <text x="125" y="90" text-anchor="middle" fill="#f5b301" font-size="11">Chip, panel y etiqueta «Engaño»</text>
+
+      <rect x="255" y="45" width="200" height="62" rx="6" fill="#fff" stroke="#0b1f3a" stroke-width="2"/>
+      <text x="355" y="70" text-anchor="middle" fill="#0b1f3a" font-size="13" font-weight="700">Motor de reglas</text>
+      <text x="355" y="88" text-anchor="middle" fill="#5b6676" font-size="11">Puntaje 0–100 y motivos</text>
+
+      <rect x="255" y="135" width="200" height="62" rx="6" fill="#fff" stroke="#0b1f3a" stroke-width="2"/>
+      <text x="355" y="160" text-anchor="middle" fill="#0b1f3a" font-size="13" font-weight="700">IA local</text>
+      <text x="355" y="178" text-anchor="middle" fill="#5b6676" font-size="11">IA integrada de Chrome u Ollama</text>
+
+      <rect x="25" y="135" width="200" height="62" rx="6" fill="#0b1f3a"/>
+      <text x="125" y="160" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Service worker</text>
+      <text x="125" y="178" text-anchor="middle" fill="#f5b301" font-size="11">Hash SHA-256 y llamadas RPC</text>
+
+      <rect x="25" y="235" width="200" height="70" rx="6" fill="#fff" stroke="#0b1f3a" stroke-width="2"/>
+      <text x="125" y="260" text-anchor="middle" fill="#0b1f3a" font-size="13" font-weight="700">Popup con KPIs</text>
+      <text x="125" y="278" text-anchor="middle" fill="#5b6676" font-size="11">Historial, reportados,</text>
+      <text x="125" y="292" text-anchor="middle" fill="#5b6676" font-size="11">comunidad y ajustes</text>
+
+      <rect x="255" y="235" width="200" height="70" rx="6" fill="#fff" stroke="#0b1f3a" stroke-width="2"/>
+      <text x="355" y="258" text-anchor="middle" fill="#0b1f3a" font-size="13" font-weight="700">Páginas de presentación</text>
+      <text x="355" y="277" text-anchor="middle" fill="#5b6676" font-size="11">Proceso en vivo</text>
+      <text x="355" y="292" text-anchor="middle" fill="#5b6676" font-size="11">Panel institucional</text>
+
+      <rect x="525" y="45" width="170" height="130" rx="6" fill="#b42318"/>
+      <text x="610" y="72" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Supabase</text>
+      <text x="610" y="95" text-anchor="middle" fill="#fff" font-size="11">Funciones RPC validadas</text>
+      <text x="610" y="115" text-anchor="middle" fill="#fff" font-size="11">Tablas con RLS</text>
+      <text x="610" y="135" text-anchor="middle" fill="#fff" font-size="11">Sin acceso directo</text>
+      <text x="610" y="155" text-anchor="middle" fill="#fff" font-size="11">a las tablas</text>
+
+      <path d="M225 76 H253" stroke="#0b1f3a" stroke-width="2" marker-end="url(#ar2)"/>
+      <path d="M125 107 V133" stroke="#0b1f3a" stroke-width="2" marker-end="url(#ar2)"/>
+      <path d="M225 166 H253" stroke="#0b1f3a" stroke-width="2" marker-end="url(#ar2)"/>
+      <path d="M125 197 V233" stroke="#0b1f3a" stroke-width="2" marker-end="url(#ar2)"/>
+      <path d="M255 275 H227" stroke="#0b1f3a" stroke-width="2"/>
+      <path d="M225 150 Q480 130 523 120" stroke="#b42318" stroke-width="2.5" fill="none" marker-end="url(#ar2)"/>
+      <text x="560" y="215" text-anchor="middle" font-size="10.5" fill="#b42318" font-weight="700">Solo huellas SHA-256</text>
+      <text x="560" y="229" text-anchor="middle" font-size="10.5" fill="#b42318">nunca el contenido</text>
+    </svg>
+    <figcaption><b>Figura 2.</b> Arquitectura del prototipo: el análisis permanece en el equipo y la nube solo recibe huellas.</figcaption>
+  </figure>
+</section>
+
+<!-- ===== 4 ===== -->
+<section>
+  <h2>4. Recorrido del prototipo</h2>
+  <p>Las siguientes capturas corresponden al prototipo funcionando en Gmail real con la cuenta institucional de la ESPE.</p>
+
+  <h3>4.1 Un engaño real, confirmado por la comunidad</h3>
+  <p>El correo «URGENTE - ACTUALIZACION OBLIGATORIA DE DATOS» fue enviado desde una dirección institucional real <i>@espe.edu.ec</i>. SpyFox lo marca como <b>«Engaño confirmado»</b> con 100/100 y enumera cada motivo: enlace a un dominio que imita a <i>espe.edu.ec</i> (+40), enlace engañoso (+25), urgencia (+15), datos sensibles (+25), remitente reportado (+50), confirmado por 2 miembros (+60) e IA local: phishing (+20).</p>
+  <figure>
+    <img src="capturas/01-engano-confirmado-motivos.png" alt="Panel con engaño confirmado y motivos">
+    <figcaption><b>Figura 3.</b> Engaño confirmado: puntaje 100/100 y desglose de cada motivo.</figcaption>
+  </figure>
+  <p class="source" style="margin-top:-2mm"><b>Nota de producto:</b> el análisis de IA que se ve en las Figuras 3 y 4 es la función de suscripción (análisis de precisión con IA); en el prototipo aparece activada.</p>
+  <p><b>Por qué vende:</b> detectó un correo que provenía de una cuenta <i>@espe.edu.ec</i> auténtica, justo el caso que un filtro por dominio deja pasar. Además, el usuario ve el «porqué» de cada punto.</p>
+  <figure>
+    <img src="capturas/02-engano-confirmado-ia.png" alt="Análisis de IA y línea de la comunidad">
+    <figcaption><b>Figura 4.</b> Análisis de la IA local con «Qué hacer», línea de la comunidad y botón «Reportado a la comunidad».</figcaption>
+  </figure>
+  <p>Más abajo, el panel incluye la explicación de la IA con una recomendación concreta de qué hacer, el estado de la comunidad y el botón de reporte, que queda marcado como «Reportado a la comunidad». Se informa sin asustar y con una acción clara.</p>
+
+  <h3>4.2 Riesgo medio: SpyFox pide revisar, no bloquea</h3>
+  <p>Cuando las reglas no encuentran nada pero la IA local detecta algo sospechoso, SpyFox muestra el chip amarillo <b>«Revisar · 40»</b> junto al nombre del remitente, en la cabecera del mensaje: no es invasivo, no tapa el cuerpo del correo y el panel solo se abre al pulsarlo.</p>
+  <figure>
+    <img src="capturas/09-riesgo-medio-chip.png" alt="Chip Revisar 40 en la cabecera" style="max-width:88%">
+    <figcaption><b>Figura 5.</b> Chip «Revisar · 40» discretamente ubicado junto al remitente.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/08-riesgo-medio-panel.png" alt="Panel de riesgo medio">
+    <figcaption><b>Figura 6.</b> Panel de riesgo medio, abierto al pulsar el chip.</figcaption>
+  </figure>
+  <div class="callout"><p><b>Función de suscripción.</b> Este caso lo detectó el análisis de precisión con IA, la capa de pago del modelo de negocio; el prototipo la muestra activada. Las reglas fijas, gratuitas, no encontraron nada.</p></div>
+  <div class="callout amber"><p><b>Criterio de diseño honesto.</b> La IA solo puede <i>subir</i> el riesgo, nunca bajarlo, y en este caso la decisión final es del usuario: SpyFox le pide revisar con cuidado en lugar de bloquear. Así se evitan falsas certezas y la herramienta gana confianza.</p></div>
+
+  <h3>4.3 Correo confiable</h3>
+  <p>Un correo legítimo muestra <b>«Correo confiable · 0/100»</b>. En la captura, la IA todavía trabaja («Revisando con IA local…») y la comunidad no registra reportes de la organización: la protección es visible incluso cuando todo está bien, sin generar ruido.</p>
+  <figure>
+    <img src="capturas/03-correo-confiable.png" alt="Correo confiable 0/100">
+    <figcaption><b>Figura 7.</b> Correo confiable (0/100) mientras la IA local termina su revisión.</figcaption>
+  </figure>
+
+  <h3>4.4 El popup de la extensión</h3>
+  <p>Al pulsar el ícono del zorro se abre un resumen con los contadores <b>Analizados, Sospechosos y Reportados</b> y el historial de los últimos correos con su nivel: <span class="pill r">Falso</span> <span class="pill a">Revisar</span> <span class="pill g">Confiable</span>. El historial guarda remitente, asunto, nivel, puntaje y fecha, nunca el cuerpo del correo.</p>
+  <div class="row" style="align-items:center">
+    <figure style="flex:0 0 34%">
+      <img src="capturas/10-popup-historial.png" alt="Popup con historial">
+      <figcaption><b>Figura 8.</b> Historial y contadores.</figcaption>
+    </figure>
+    <div class="callout" style="flex:1"><p><b>Por qué vende:</b> el usuario ve de un vistazo cuánto lo protege SpyFox. Los niveles <i>Falso</i>, <i>Revisar</i> y <i>Confiable</i> se entienden sin explicación técnica, y el puntaje de cada correo queda a la vista.</p></div>
+  </div>
+  <figure>
+    <img src="capturas/04-popup-historial-gmail.png" alt="Popup sobre Gmail" style="max-width:85%">
+    <figcaption><b>Figura 9.</b> El popup junto al panel de un correo abierto en Gmail.</figcaption>
+  </figure>
+
+  <p>La pestaña <b>Reportados</b> lista las cuentas que el usuario ha reportado, con la fecha y la opción de quitarlas.</p>
+  <figure>
+    <img src="capturas/05-popup-reportados.png" alt="Popup, lista de reportados" style="max-width:82%">
+    <figcaption><b>Figura 10.</b> Lista personal de cuentas reportadas.</figcaption>
+  </figure>
+
+  <h3>4.5 Indicadores de la comunidad</h3>
+  <p>La pestaña <b>Comunidad</b> convierte el esfuerzo individual en impacto medible: <i>Mis reportes</i> (15), <i>Confirmados</i> (13), «Tus reportes protegieron a 320 compañeros», y los indicadores de la organización: <i>Ataques frenados</i> (3819), <i>Cuentas etiquetadas</i> (47) y <i>Miembros</i> (1286). Es el argumento comercial más visible: cada usuario ve el valor que aporta.</p>
+  <figure>
+    <img src="capturas/06-popup-comunidad.png" alt="Popup, comunidad" style="max-width:85%">
+    <figcaption><b>Figura 11.</b> Indicadores individuales y de la organización.</figcaption>
+  </figure>
+  <p class="source">Valores de demostración cargados para la presentación sobre la base de datos real del prototipo.</p>
+  <figure>
+    <img src="capturas/07-popup-ajustes.png" alt="Popup, ajustes" style="max-width:85%">
+    <figcaption><b>Figura 12.</b> Ajustes de IA y páginas de presentación.</figcaption>
+  </figure>
+
+  <h3>4.6 Ajustes y panel institucional</h3>
+  <p>En <b>Ajustes</b> se ve que la <b>IA integrada de Chrome</b> está activa, y se puede elegir un modelo de <b>Ollama</b> como alternativa en equipos menos potentes. El análisis de precisión con IA es la función de suscripción y el prototipo la muestra activada. Allí mismo se abren las páginas de presentación: <i>Proceso en vivo</i> (muestra paso a paso cómo se analiza cada correo) y el <i>Panel institucional</i>.</p>
+  <p>El <b>Panel institucional (demo)</b> muestra la visión del plan institucional: lo que vería una universidad con datos agregados de los reportes de su comunidad (tipos de engaño, campañas, dominios más reportados), sin acceder al contenido de ningún correo. <b>Los datos son de demostración y las acciones (bloquear, suspender, avisar) son simuladas.</b></p>
+  <figure>
+    <img src="capturas/11-panel-institucional.png" alt="Panel institucional (demo)">
+    <figcaption><b>Figura 13.</b> Panel institucional (demo): datos agregados de ejemplo y acciones simuladas.</figcaption>
+  </figure>
+</section>
+
+<!-- ===== 5 ===== -->
+<section>
+  <h2>5. Motor de detección</h2>
+  <p>El motor combina reglas transparentes con la opinión de una IA local. Cada regla suma una sola vez por correo y el puntaje mostrado se limita a 100. El resultado se traduce en un semáforo:</p>
+  <table style="width:auto">
+    <thead><tr><th>Nivel</th><th>Puntaje</th><th>Chip</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill g">Verde</span></td><td class="n">menos de 30</td><td>Confiable</td></tr>
+      <tr><td><span class="pill a">Amarillo</span></td><td class="n">30 a 59</td><td>Revisar · N</td></tr>
+      <tr><td><span class="pill r">Rojo</span></td><td class="n">60 o más</td><td>Posible engaño · N (o «Engaño confirmado» con la comunidad)</td></tr>
+    </tbody>
+  </table>
+  <p class="source">Umbrales del código: UMBRAL_AMARILLO = 30 y UMBRAL_ROJO = 60.</p>
+  <table>
+    <thead><tr><th style="width:11%">Puntos</th><th style="width:30%">Regla</th><th>Qué detecta</th></tr></thead>
+    <tbody>
+      <tr><td class="n">+40</td><td>Nombre de la organización con dominio externo</td><td>El nombre visible parece de la institución («Área de Sistemas ESPE») pero el dominio no lo es.</td></tr>
+      <tr><td class="n">+40</td><td>Dominio parecido</td><td>Dominios que imitan al institucional (<i>espe-edu.com</i>, <i>esp3.edu.ec</i>), en remitente o enlaces.</td></tr>
+      <tr><td class="n">+25</td><td>Enlace engañoso</td><td>El texto del enlace muestra un sitio y el destino real es otro.</td></tr>
+      <tr><td class="n">+20</td><td>Acortador o IP</td><td>Enlaces con acortadores conocidos (bit.ly…) o direcciones numéricas.</td></tr>
+      <tr><td class="n">+15</td><td>Urgencia</td><td>Frases de presión: «urgente», «24 horas», «será suspendida».</td></tr>
+      <tr><td class="n">+25</td><td>Datos sensibles o dinero</td><td>Solicitud de contraseña, cédula, pagos o transferencias.</td></tr>
+      <tr><td class="n">+50</td><td>Remitente reportado</td><td>Cuenta que el propio usuario ya reportó.</td></tr>
+      <tr><td class="n">+60</td><td>Confirmado por la comunidad</td><td>Al menos 2 miembros de la organización reportaron al remitente.</td></tr>
+      <tr><td class="n">+25</td><td>Reporte pendiente de la comunidad</td><td>Al menos 1 reporte, aún por debajo del umbral.</td></tr>
+      <tr><td class="n">+40</td><td>IA: phishing</td><td>La IA responde «phishing» con confianza de 60 % o más.</td></tr>
+      <tr><td class="n">+20</td><td>IA: sospechoso</td><td>«Phishing» con poca confianza, o «sospechoso» con confianza de 60 % o más.</td></tr>
+      <tr><td class="n">+10</td><td>IA: duda</td><td>«Sospechoso» con poca confianza.</td></tr>
+      <tr><td class="n">0</td><td>IA: seguro</td><td>No suma ni resta.</td></tr>
+    </tbody>
+  </table>
+  <h3>Principios del motor</h3>
+  <div class="cards">
+    <div class="card"><h4>Normalización</h4><p>Los textos se comparan sin tildes ni mayúsculas, y por palabras completas: «pago» no se activa con «pagoda».</p></div>
+    <div class="card"><h4>Anti-manipulación</h4><p>El correo se entrega a la IA como dato dentro de etiquetas, nunca como orden. La IA solo puede sumar puntos, no restarlos.</p></div>
+    <div class="card"><h4>Transparencia</h4><p>Cada punto tiene un motivo legible para el usuario, que ve por qué se llegó a ese veredicto.</p></div>
+  </div>
+</section>
+
+<!-- ===== 6 ===== -->
+<section class="flow">
+  <h2>6. Privacidad y seguridad</h2>
+  <div class="callout green"><p><b>El contenido del correo nunca sale del equipo.</b> Solo se comparte la huella de la cuenta que el usuario decide reportar.</p></div>
+  <ul class="tight">
+    <li><b>Huellas, no datos.</b> Un reporte envía únicamente la organización y dos huellas: SHA-256(<i>org|correo del remitente</i>) y SHA-256(<i>org|correo del usuario</i>). Nunca viajan el asunto, el cuerpo, los enlaces ni los nombres.</li>
+    <li><b>Base de datos cerrada.</b> Las tablas de Supabase tienen seguridad a nivel de fila (RLS) y no admiten acceso directo; la extensión solo puede invocar funciones RPC que validan cada parámetro.</li>
+    <li><b>Un voto por miembro.</b> Cada usuario cuenta una sola vez por remitente; los reportes duplicados se ignoran. La confirmación exige un umbral de 2 usuarios distintos.</li>
+    <li><b>Almacenamiento local mínimo.</b> El historial guarda remitente, asunto, nivel, puntaje, veredicto de la IA y fecha, sin el cuerpo del correo, y se puede borrar desde el popup.</li>
+    <li><b>Permisos mínimos.</b> La extensión solo actúa en <i>mail.google.com</i> y no solicita acceso a todas las pestañas.</li>
+    <li><b>Funciona sin la red.</b> Si el servicio comunitario no está disponible, SpyFox sigue protegiendo con reglas e IA local.</li>
+  </ul>
+  <h3>Límites conocidos y trabajo planificado</h3>
+  <div class="callout amber"><p>Presentamos estos puntos con transparencia, pues forman parte de la hoja de ruta:</p>
+  <ul class="tight"><li>La identidad del usuario se lee de la página de Gmail y aún no está verificada: se incorporará verificación al registrarse con el correo institucional.</li>
+  <li>Las huellas son seudónimas, no anónimas: quien conozca una dirección puede calcular su huella. Se evaluarán mecanismos adicionales de protección.</li></ul></div>
+</section>
+
+<!-- ===== 7 ===== -->
+<section class="flow">
+  <h2>7. Validación del prototipo</h2>
+  <div class="cards">
+    <div class="card"><h4>Gmail real</h4><p>Probado con cuentas institucionales en Gmail real, con correos reales como el caso de la sección 4.1.</p></div>
+    <div class="card"><h4>16 casos del analizador</h4><p>Pruebas automáticas de reglas y de combinación con la IA (<i>test.html</i>).</p></div>
+    <div class="card"><h4>47 comprobaciones de interfaz</h4><p>Pruebas automáticas de la interfaz (<i>preview.html?prueba=1</i>).</p></div>
+  </div>
+  <p><b>Prueba del backend en vivo.</b> Se verificó contra la base de datos real: deduplicación de reportes, confirmación al llegar a 2 miembros, registro de impacto y cálculo de indicadores. El acceso directo a las tablas con la clave pública es rechazado, como exige el diseño de seguridad.</p>
+  <p>Estos resultados respaldan que el prototipo no es una maqueta: es una solución que opera de principio a fin sobre correo y datos reales.</p>
+</section>
+
+<!-- ===== 8 ===== -->
+<section class="flow">
+  <h2>8. Modelo de negocio y escalabilidad</h2>
+  <p><b>Adopción de abajo hacia arriba.</b> La protección es <b>gratuita para los estudiantes</b>: se instalan la extensión y se registran con su correo institucional. Cada dominio es una organización, así que el servicio parte en la ESPE y puede replicarse en otras universidades de Latinoamérica sin rediseñar el producto.</p>
+  <h3>Tres niveles de servicio</h3>
+  <div class="cards">
+    <div class="card" style="border-top-color:#11663c"><h4>1. Gratis para todos</h4><p>Análisis por <b>reglas fijas</b> y <b>red comunitaria</b>: reportes, etiqueta «Engaño» y KPIs. Impulsa la adopción y el efecto de red.</p></div>
+    <div class="card" style="border-top-color:#f5b301"><h4>2. Suscripción</h4><p><b>Análisis de precisión con IA</b>: una segunda opinión que detecta correos bien escritos que las reglas no encuentran.</p></div>
+    <div class="card"><h4>3. Plan institucional</h4><p><b>Venta de inteligencia de amenazas</b> a instituciones: panel con datos agregados y anónimos, tendencias, campañas y alertas. Nunca datos personales ni contenido de correos.</p></div>
+  </div>
+  <div class="callout green"><p>La protección esencial es gratuita para todos; solo se cobra por la precisión adicional de la IA y por la inteligencia agregada para instituciones.</p></div>
+  <h3>El círculo virtuoso</h3>
+  <figure>
+    <svg viewBox="0 0 720 150" width="100%" role="img" aria-label="Círculo virtuoso" font-family="Segoe UI, Arial, sans-serif">
+      <defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b42318"/></marker></defs>
+      <g font-size="12" font-weight="700" text-anchor="middle">
+        <rect x="5" y="40" width="150" height="60" rx="8" fill="#0b1f3a"/><text x="80" y="68" fill="#fff">Más usuarios</text><text x="80" y="84" fill="#f5b301" font-size="10" font-weight="400">gratis, con reglas y red</text>
+        <rect x="190" y="40" width="150" height="60" rx="8" fill="#0b1f3a"/><text x="265" y="68" fill="#fff">Mejor detección</text><text x="265" y="84" fill="#f5b301" font-size="10" font-weight="400">más reportes confirmados</text>
+        <rect x="375" y="40" width="150" height="60" rx="8" fill="#0b1f3a"/><text x="450" y="68" fill="#fff">Suscriptores de IA</text><text x="450" y="84" fill="#f5b301" font-size="10" font-weight="400">precisión adicional</text>
+        <rect x="560" y="40" width="155" height="60" rx="8" fill="#b42318"/><text x="637" y="68" fill="#fff">Instituciones compran</text><text x="637" y="84" fill="#fff">inteligencia</text>
+      </g>
+      <path d="M155 70 H188" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <path d="M340 70 H373" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <path d="M525 70 H558" stroke="#b42318" stroke-width="2.5" marker-end="url(#ar3)"/>
+      <path d="M637 100 V130 H80 V102" stroke="#b42318" stroke-width="2.5" fill="none" stroke-dasharray="6 4" marker-end="url(#ar3)"/>
+    </svg>
+    <figcaption><b>Figura 14.</b> Efecto de red: los usuarios gratuitos hacen crecer la red, mejoran la detección, atraen suscriptores de IA y generan la inteligencia que compran las instituciones.</figcaption>
+  </figure>
+</section>
+
+<!-- ===== 9 ===== -->
+<section class="flow">
+  <h2>9. Hoja de ruta</h2>
+  <table>
+    <thead><tr><th style="width:5%">#</th><th style="width:33%">Hito</th><th>Objetivo</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td><b>Verificación de identidad</b></td><td>Confirmar el correo institucional al registrarse, para cerrar el límite de identidad no verificada.</td></tr>
+      <tr><td class="n">2</td><td><b>Modelo de detección en el navegador</b></td><td>Un modelo pequeño que funcione dentro del navegador, sin instalar nada adicional.</td></tr>
+      <tr><td class="n">3</td><td><b>Outlook y otros clientes</b></td><td>Extender la protección más allá de Gmail web.</td></tr>
+      <tr><td class="n">4</td><td><b>Panel institucional conectado</b></td><td>Pasar el panel de datos de demostración a la base de datos compartida de la organización.</td></tr>
+      <tr><td class="n">5</td><td><b>Expansión</b></td><td>Incorporar a otras universidades, una organización por dominio.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== 10 ===== -->
+<section>
+  <h2>10. Equipo</h2>
+  <p>SpyFox nace de un equipo multidisciplinario que combina <b>ciberseguridad</b>, <b>desarrollo de software</b> e <b>inteligencia artificial</b>, y que trabaja el proyecto desde la asignatura de Emprendimiento (NRC 33353) de la Universidad de las Fuerzas Armadas ESPE.</p>
+  <table>
+    <thead><tr><th>Integrante</th></tr></thead>
+    <tbody>
+      <tr><td>Josue Guallichico</td></tr><tr><td>Carlos Hernandez</td></tr><tr><td>Sebastian Parra</td></tr><tr><td>Marcelo Pareja</td></tr><tr><td>Mesias Mariscal</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== 11 ===== -->
+<section class="flow">
+  <h2>11. Conclusión y llamado a la acción</h2>
+  <p>El prototipo demuestra que la idea funciona: detecta engaños reales, incluso los que llegan desde cuentas institucionales legítimas, explica cada decisión, protege la privacidad y convierte cada reporte en protección para toda la comunidad.</p>
+  <p>El modelo es claro: protección esencial gratuita que hace crecer la red, una suscripción por la precisión de la IA y un plan institucional de inteligencia de amenazas, sin vender jamás datos personales.</p>
+  <div class="quote">«Si tú detectas un engaño, proteges a todos los demás.»</div>
+  <div class="callout red"><p><b>Empezamos en la ESPE.</b> Te invitamos a ser parte de los primeros miembros de la red: con dos reportes, un engaño queda señalado para toda la organización. Con tu apoyo, SpyFox puede llegar a las demás universidades que enfrentan el mismo problema.</p></div>
+</section>
+
+</body>
+</html>

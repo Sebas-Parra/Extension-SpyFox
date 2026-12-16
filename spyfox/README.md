@@ -40,7 +40,7 @@ spyfox/
 ├── proceso.html/js/css → "Proceso en vivo": muestra paso a paso cómo se analiza cada correo
 ├── icons/          → íconos de 16, 48 y 128 px
 ├── preview.html    → solo desarrollo (no está en el manifest): Gmail simulado con los 3 niveles y la etiqueta "Engaño" para revisar el diseño; sírvela con `python -m http.server 8766 --bind 127.0.0.1` y abre `/preview.html`
-├── test.html       → pruebas del analizador: 9 casos de reglas + 3 de combinación con IA
+├── test.html       → pruebas del analizador: 9 casos de reglas + 4 de organización y comunidad + 3 de combinación con IA
 └── README.md
 
 supabase/migrations/   → (en la raíz del repositorio, fuera de spyfox/) esquema y funciones RPC de la red comunitaria
@@ -139,7 +139,7 @@ En una laptop sin tarjeta gráfica, la IA tarda **entre 10 y 30 segundos** por c
 
 ### 3.1 Pruebas del analizador (sin Gmail)
 
-Abre `test.html` con doble clic (o arrástralo a Chrome). Ejecuta `analyzeEmail()` con 9 casos, más 3 casos que simulan la respuesta de la IA, y muestra arriba **"12 de 12 casos correctos"**:
+Abre `test.html` con doble clic (o arrástralo a Chrome). Ejecuta `analyzeEmail()` con 9 casos de reglas, 4 de organización y comunidad, y 3 que simulan la respuesta de la IA, y muestra arriba **"16 de 16 casos correctos"**:
 
 | # | Caso | Esperado |
 |---|---|---|
@@ -155,6 +155,10 @@ Abre `test.html` con doble clic (o arrástralo a Chrome). Ejecuta `analyzeEmail(
 | 10 | Caso 3 + la IA dice "phishing" con 85 % de confianza | Rojo |
 | 11 | Caso 1 + la IA dice "seguro" (como si el correo la hubiera engañado): el riesgo no baja | Rojo |
 | 12 | Caso 5 + la IA dice "sospechoso" con poca confianza | Verde |
+| 13 | Otra organización (`uce.edu.ec`): `uce-edu.com` imita a su dominio | Rojo |
+| 14 | Otra organización (`uce.edu.ec`): `juan@uce.edu.ec` es oficial | Verde |
+| 15 | Comunidad: 2 de 2 miembros confirman el engaño (+60) | Rojo |
+| 16 | Comunidad: 1 de 2 miembros reportó (+25, pendiente) | Verde |
 
 Al final de la página hay un formulario **"Prueba tu propio correo"** para inventar casos en vivo durante la presentación.
 

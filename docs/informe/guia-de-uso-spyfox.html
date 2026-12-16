@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SpyFox · Guía de uso</title>
+<style>
+@page { size: 297mm 167mm; margin: 0 }
+:root{--navy:#0b1f3a;--red:#b42318;--amber:#f5b301;--amberText:#8a4b00;--green:#11663c;--grey:#5b6676;--line:#d5dae2}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html,body{margin:0;padding:0}
+body{font-family:"Segoe UI",Calibri,Arial,sans-serif;color:#1d2733}
+.slide{width:297mm;height:166.6mm;position:relative;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
+.slide:last-child{break-after:auto;page-break-after:auto}
+.foot{position:absolute;left:14mm;right:14mm;bottom:4mm;display:flex;justify-content:space-between;font-size:9pt;color:var(--grey)}
+.step{display:flex;align-items:center;padding:10mm 14mm 12mm;gap:10mm;border-top:3mm solid var(--navy)}
+.step::before{content:"";position:absolute;left:0;top:-3mm;width:60mm;height:3mm;background:var(--red)}
+.txt{flex:0 0 84mm}
+.num{width:20mm;height:20mm;border-radius:50%;background:var(--red);color:#fff;font-size:30pt;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:6mm}
+h2{font-size:29pt;line-height:1.12;color:var(--navy);margin:0 0 6mm}
+.txt p{font-size:18pt;line-height:1.3;margin:0 0 3mm}
+.note{font-size:12pt;color:var(--grey);margin-top:5mm;font-style:italic}
+.vis{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6mm}
+.crop{background-repeat:no-repeat;border:.4mm solid var(--line);border-radius:2mm;box-shadow:0 1px 5px rgba(11,31,58,.25)}
+.crop.rel{position:relative}
+.wide .txt{flex-basis:70mm}.wide h2{font-size:26pt}
+.narrowtxt .txt{flex-basis:62mm}.narrowtxt h2{font-size:25pt}.narrowtxt .txt p{font-size:15pt}
+.pair{display:flex;gap:7mm;align-items:center}
+.pair figure{margin:0;text-align:center}.pair figcaption{font-size:13pt;font-weight:600;color:var(--navy);margin-top:2mm}
+.legend{display:flex;gap:6mm}
+.pill{padding:1mm 7mm;border-radius:8mm;font-weight:700;font-size:20pt}
+.pill.g{background:#e3f3ea;color:var(--green)}.pill.a{background:var(--amber);color:#1d1500}.pill.r{background:#fbe3e0;color:var(--red)}
+.domain{display:flex;align-items:center;gap:5mm}
+.chip{padding:2.5mm 5mm;border-radius:2mm;font-size:16pt;font-weight:600}
+.chip.navy{background:var(--navy);color:#fff}.chip.navy b{color:var(--amber)}
+.chip.red{background:#fdf1ef;color:var(--red);border:.5mm solid var(--red)}
+.arr{font-size:24pt;color:var(--red);font-weight:700}
+.cover{background:var(--navy);color:#fff;padding:22mm 24mm}
+.cover .logo{position:absolute;right:24mm;top:20mm}
+.cover .uni{font-size:14pt;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.cover h1{font-size:50pt;margin:22mm 0 4mm;color:#fff;line-height:1.1}
+.cover .sub{font-size:24pt;color:var(--amber)}
+.cover .course{font-size:16pt;margin-top:12mm;opacity:.9}
+.cover .team{position:absolute;left:24mm;bottom:14mm;font-size:11pt;opacity:.7}
+.bar{position:absolute;left:0;right:0;bottom:0;height:4mm;background:var(--red)}
+.closing{background:var(--navy);color:#fff;text-align:center}
+.closing .logo{margin-top:20mm}
+.closing .q{font-size:40pt;font-weight:700;line-height:1.25;margin:12mm 10mm 8mm}
+.closing .sub{font-size:16pt;color:var(--amber)}
+.closing .foot{color:#9fb0c8;bottom:8mm}
+</style>
+</head>
+<body>
+<section class="slide cover">
+  <div class="logo"><svg width="96" height="110" viewBox="0 0 70 80" aria-label="Marca SpyFox"><path d="M35 3 L65 14 V38 C65 56 52 69 35 77 C18 69 5 56 5 38 V14 Z" fill="#fff"/><path d="M35 10 L58 18 V38 C58 52 48 63 35 70 C22 63 12 52 12 38 V18 Z" fill="#0b1f3a"/><path d="M17 22 L29 31 H41 L53 22 L50 42 L35 62 L20 42 Z" fill="#fff"/><path d="M26 42 L35 52 L44 42 L35 46 Z" fill="#b42318"/><circle cx="29" cy="38" r="2" fill="#0b1f3a"/><circle cx="41" cy="38" r="2" fill="#0b1f3a"/></svg></div>
+  <div class="uni">Universidad de las Fuerzas Armadas ESPE</div>
+  <h1>SpyFox · Guía de uso</h1>
+  <div class="sub">Protección comunitaria contra correos falsos</div>
+  <div class="course">Emprendimiento · NRC 33353 · ESPE</div>
+  <div class="team">Josue Guallichico · Carlos Hernandez · Sebastian Parra · Marcelo Pareja · Mesias Mariscal</div>
+  <div class="bar"></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">1</div><h2>Instala SpyFox y abre Gmail</h2><p>Entra con tu correo institucional.</p><p>SpyFox reconoce tu organización por el dominio.</p></div>
+  <div class="vis"><div class="crop " style="width:170.0mm;height:68.0mm;background-image:url(capturas/07-popup-ajustes.png);background-size:222.13mm 200.83mm;background-position:-52.13mm -0.00mm"></div><div class="domain"><span class="chip navy">tu.nombre@<b>espe.edu.ec</b></span><span class="arr">→</span><span class="chip red">Organización: espe.edu.ec</span></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>2</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">2</div><h2>Abre un correo: análisis al instante</h2><p>El chip aparece junto al remitente.</p><p>Verde, amarillo o rojo: tú decides.</p></div>
+  <div class="vis"><div class="crop " style="width:172.0mm;height:29.2mm;background-image:url(capturas/09-riesgo-medio-chip.png);background-size:451.89mm 180.86mm;background-position:-88.61mm -35.18mm"></div><div class="legend"><span class="pill g">Confiable</span><span class="pill a">Revisar</span><span class="pill r">Posible engaño</span></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>3</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">3</div><h2>Correo confiable</h2><p>Sin señales de alerta.</p><p>Aun así, nunca compartas tu contraseña.</p></div>
+  <div class="vis"><div class="crop " style="width:131.5mm;height:128.0mm;background-image:url(capturas/03-correo-confiable.png);background-size:419.46mm 217.48mm;background-position:-77.50mm -43.45mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>4</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">4</div><h2>Riesgo medio: revisa con cuidado</h2><p>Pulsa el chip para abrir el panel.</p><p>SpyFox pide revisar, no bloquea.</p></div>
+  <div class="vis"><div class="crop " style="width:88.2mm;height:128.0mm;background-image:url(capturas/08-riesgo-medio-panel.png);background-size:294.92mm 170.90mm;background-position:-58.81mm -30.27mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>5</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">5</div><h2>Engaño detectado: motivos claros</h2><p>Cada señal suma puntos al puntaje.</p><p>Aquí: 100 de 100, confirmado.</p></div>
+  <div class="vis"><div class="crop " style="width:128.9mm;height:128.0mm;background-image:url(capturas/01-engano-confirmado-motivos.png);background-size:299.89mm 170.14mm;background-position:-55.73mm -42.67mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>6</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">6</div><h2>Análisis con IA y qué hacer</h2><p>La IA local explica el caso.</p><p>Lee «Qué hacer» antes de actuar.</p></div>
+  <div class="vis"><div class="crop " style="width:79.8mm;height:128.0mm;background-image:url(capturas/02-engano-confirmado-ia.png);background-size:325.01mm 183.28mm;background-position:-118.72mm -50.09mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>7</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">7</div><h2>Reporta a la comunidad con un clic</h2><p>Solo viaja la huella de la cuenta.</p><p>Con 2 miembros, se confirma como «Engaño» para todos.</p></div>
+  <div class="vis"><div class="crop rel" style="width:168.0mm;height:87.9mm;background-image:url(capturas/02-engano-confirmado-ia.png);background-size:684.50mm 386.01mm;background-position:-250.05mm -289.12mm"><div style="position:absolute;left:3.5%;top:57%;width:50%;height:18%;border:1.2mm solid #b42318;border-radius:2mm"></div></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>8</span></div>
+</section>
+<section class="slide step narrowtxt">
+  <div class="txt"><div class="num">8</div><h2>Tu historial y tus reportes</h2><p>Cada correo analizado queda registrado.</p><p>Aquí ves las cuentas que reportaste.</p></div>
+  <div class="vis"><div class="pair"><figure><div class="crop " style="width:68.3mm;height:112.0mm;background-image:url(capturas/10-popup-historial.png);background-size:68.28mm 112.00mm;background-position:-0.00mm -0.00mm"></div><figcaption>Historial</figcaption></figure><figure><div class="crop " style="width:118.0mm;height:71.4mm;background-image:url(capturas/05-popup-reportados.png);background-size:118.00mm 71.44mm;background-position:-0.00mm -0.00mm"></div><figcaption>Reportados</figcaption></figure></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>9</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">9</div><h2>Tu impacto en la comunidad</h2><p>«Tus reportes protegieron a N compañeros».</p><div class="note">Valores de demostración.</div></div>
+  <div class="vis"><div class="crop " style="width:148.6mm;height:124.0mm;background-image:url(capturas/06-popup-comunidad.png);background-size:148.60mm 124.00mm;background-position:-0.00mm -0.00mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>10</span></div>
+</section>
+<section class="slide step ">
+  <div class="txt"><div class="num">10</div><h2>Ajustes y modo presentación</h2><p>Activa la IA local y abre las páginas de demostración.</p></div>
+  <div class="vis"><div class="crop " style="width:84.6mm;height:128.0mm;background-image:url(capturas/07-popup-ajustes.png);background-size:207.34mm 187.45mm;background-position:-48.66mm -8.46mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>11</span></div>
+</section>
+<section class="slide step wide">
+  <div class="txt"><div class="num">11</div><h2>Panel institucional (demo)</h2><p>Vista agregada y anónima para la organización.</p><div class="note">Datos de demostración, acciones simuladas.</div></div>
+  <div class="vis"><div class="crop " style="width:176.0mm;height:96.0mm;background-image:url(capturas/11-panel-institucional.png);background-size:176.00mm 96.01mm;background-position:-0.00mm -0.00mm"></div></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>12</span></div>
+</section>
+<section class="slide closing">
+  <div class="logo"><svg width="70" height="80" viewBox="0 0 70 80" aria-label="Marca SpyFox"><path d="M35 3 L65 14 V38 C65 56 52 69 35 77 C18 69 5 56 5 38 V14 Z" fill="#fff"/><path d="M35 10 L58 18 V38 C58 52 48 63 35 70 C22 63 12 52 12 38 V18 Z" fill="#0b1f3a"/><path d="M17 22 L29 31 H41 L53 22 L50 42 L35 62 L20 42 Z" fill="#fff"/><path d="M26 42 L35 52 L44 42 L35 46 Z" fill="#b42318"/><circle cx="29" cy="38" r="2" fill="#0b1f3a"/><circle cx="41" cy="38" r="2" fill="#0b1f3a"/></svg></div>
+  <div class="q">Si tú detectas un engaño,<br>proteges a todos los demás.</div>
+  <div class="sub">SpyFox · Protección comunitaria contra correos falsos</div>
+  <div class="bar"></div>
+  <div class="foot"><span>SpyFox · Guía de uso</span><span>13</span></div>
+</section>
+</body>
+</html>
