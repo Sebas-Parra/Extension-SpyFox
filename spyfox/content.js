@@ -725,7 +725,9 @@
       marca = el('span', 'spyfox-giro');
       marca.setAttribute('aria-hidden', 'true');
     }
-    chip.replaceChildren(marca, el('span', 'spyfox-chip-texto', v.texto));
+    const flecha = el('span', 'spyfox-chip-flecha');
+    flecha.setAttribute('aria-hidden', 'true');
+    chip.replaceChildren(marca, el('span', 'spyfox-chip-texto', v.texto), flecha);
   }
 
   function crearChip() {
@@ -826,14 +828,21 @@
     const alto = nodo.offsetHeight;
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
+    const SEPARACION = 10; // deja sitio a la punta que conecta el panel con el chip
     const izquierda = Math.max(8, Math.min(r.left, vw - ancho - 8));
-    let arriba = r.bottom + 6;
+    let arriba = r.bottom + SEPARACION;
+    let lado = 'abajo';
     if (arriba + alto > vh - 8) {
-      const encima = r.top - 6 - alto;
+      const encima = r.top - SEPARACION - alto;
       arriba = encima >= 8 ? encima : Math.max(8, vh - 8 - alto);
+      lado = encima >= 8 ? 'arriba' : 'sin';
     }
     nodo.style.left = Math.round(izquierda) + 'px';
     nodo.style.top = Math.round(arriba) + 'px';
+    // La punta apunta al centro del chip, sin salirse de las esquinas redondeadas
+    const punta = Math.max(16, Math.min(r.left + r.width / 2 - izquierda, ancho - 16));
+    nodo.style.setProperty('--spyfox-punta-x', Math.round(punta) + 'px');
+    nodo.dataset.spyfoxLado = lado;
   }
 
   /** Reconstruye el superpuesto abierto con los datos nuevos (IA, comunidad, reporte) */

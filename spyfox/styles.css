@@ -516,8 +516,10 @@
   align-items: center;
   gap: 5px;
   height: 24px;
-  margin: 0 0 0 8px;
-  padding: 0 9px 0 7px;
+  position: relative;
+  z-index: 1; /* el texto vecino de Gmail no tapa el foco */
+  margin: 0 6px 0 8px;
+  padding: 0 7px 0 7px;
   border: 1px solid var(--spyfox-cborde);
   border-radius: 12px;
   background: var(--spyfox-cbg);
@@ -542,12 +544,32 @@
 }
 
 .spyfox-chip:focus-visible {
-  outline: 3px solid #0b57d0;
-  outline-offset: 2px;
+  outline: 2px solid #0b57d0;
+  outline-offset: 1px;
 }
 
+/* Abierto: tono más oscuro y borde interior de su propio color (nada por fuera) */
 .spyfox-chip[aria-expanded="true"] {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0b1f3a;
+  filter: brightness(0.92);
+  box-shadow: inset 0 0 0 1px var(--spyfox-c);
+}
+
+.spyfox-chip-flecha {
+  width: 0;
+  height: 0;
+  margin-left: 1px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid currentColor;
+  opacity: 0.8;
+}
+
+.spyfox-chip[aria-expanded="true"] .spyfox-chip-flecha {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spyfox-chip-flecha { transition: transform 0.15s ease; }
 }
 
 .spyfox-chip-verde {
@@ -631,6 +653,40 @@
 
 .spyfox-resumen {
   width: 400px;
+}
+
+/* Sin recorte para que la punta asome; las esquinas las redondean los hijos */
+.spyfox-ov {
+  overflow: visible;
+}
+
+.spyfox-ov > :first-child { border-radius: 4px 4px 0 0; }
+.spyfox-ov > :last-child { border-radius: 0 0 4px 4px; }
+
+/* Punta que conecta el panel con su chip */
+.spyfox-ov::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--spyfox-punta-x, 24px) - 7px);
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.spyfox-ov[data-spyfox-lado="abajo"]::before {
+  top: -7px;
+  background: #0b1f3a; /* mismo azul marino de la franja superior */
+}
+
+.spyfox-ov[data-spyfox-lado="arriba"]::before {
+  bottom: -7px;
+  background: #fff;
+  box-shadow: 2px 2px 3px rgba(11, 31, 58, 0.18);
+}
+
+.spyfox-ov[data-spyfox-lado="sin"]::before {
+  display: none;
 }
 
 .spyfox-ov > .spyfox-cabecera,
