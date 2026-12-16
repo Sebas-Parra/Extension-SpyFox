@@ -29,13 +29,15 @@
 
   // Puntos que suma cada regla (cada regla suma UNA sola vez por correo)
   const PUNTOS = {
-    NOMBRE_ESPE: 40,       // el nombre parece de la ESPE pero el dominio no lo es
-    DOMINIO_PARECIDO: 40,  // dominio que imita a espe.edu.ec (typosquatting)
+    NOMBRE_ESPE: 40,       // el nombre parece de la organización pero el dominio no lo es
+    DOMINIO_PARECIDO: 40,  // dominio que imita al de la organización (typosquatting)
     ENLACE_ENGANOSO: 25,   // el texto del enlace muestra un sitio y lleva a otro
     ACORTADOR_O_IP: 20,    // bit.ly, tinyurl... o una IP en lugar de dominio
     URGENCIA: 15,          // "urgente", "24 horas", "será suspendida"...
     DATOS_SENSIBLES: 25,   // pide contraseña, cédula, dinero...
     REPORTADO: 50,         // el remitente ya fue reportado por el usuario
+    COMUNIDAD_CONFIRMADO: 60, // reportes de la organización >= umbral
+    COMUNIDAD_PENDIENTE: 25,  // al menos 1 reporte, aún bajo el umbral
     // Opinión de la IA local (ver combinarConIA)
     IA_PHISHING: 40,       // la IA dice "phishing" con confianza >= 60
     IA_SOSPECHOSO: 20,     // "phishing" con poca confianza, o "sospechoso" con confianza >= 60
@@ -49,8 +51,10 @@
 
   // Palabras (ya normalizadas: sin tildes y en minúsculas) que hacen que
   // un nombre o una dirección "suene" a la universidad.
+  // La palabra de la institución (primera parte del dominio de la organización,
+  // p. ej. "espe" o "uce") se agrega al analizar cada correo.
   const PALABRAS_ESPE = [
-    'espe', 'universidad', 'docente', 'profesor', 'profesora',
+    'universidad', 'docente', 'profesor', 'profesora',
     'ing', 'ingeniero', 'ingeniera', 'dr', 'dra', 'doctor', 'doctora',
     'msc', 'mgs', 'phd', 'sistemas', 'tic', 'tics', 'soporte',
     'secretaria', 'bienestar', 'rectorado', 'vicerrectorado', 'admisiones'
@@ -142,42 +146,57 @@
     return i >= 0 ? e.slice(i + 1) : '';
   }
 
-  /** ¿Es el dominio oficial o un subdominio real de él? */
-  function esDominioOficial(dominio) {
+  /** Dominio de organización válido en minúsculas; si no, el predeterminado */
+  function normalizarOrg(org) {
+    const o = String(org || '').trim().toLowerCase();
+    return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(o) ? o : DOMINIO_OFICIAL;
+  }
+
+  /** Palabra de la institución: "espe.edu.ec" -> "espe" */
+  function claveDeOrg(org) {
+    return normalizarOrg(org).split('.')[0];
+  }
+
+  /** ¿Es el dominio de la organización o un subdominio real de él? */
+  function esDominioOficial(dominio, org) {
     const d = String(dominio || '').toLowerCase();
-    return d === DOMINIO_OFICIAL || d.endsWith('.' + DOMINIO_OFICIAL);
+    const o = normalizarOrg(org);
+    return d === o || d.endsWith('.' + o);
   }
 
   /**
    * ¿El dominio IMITA al oficial sin serlo? (typosquatting)
-   * Ejemplos que detecta: espe-edu.com, espe.edu.ec.algo.com,
+   * Ejemplos que detecta (con org espe.edu.ec): espe-edu.com, espe.edu.ec.algo.com,
    * espe-ec.net, esp3.edu.ec, espe.edu.co, soporte.espe.com
    */
-  function esDominioParecido(dominio) {
+  function esDominioParecido(dominio, org) {
     const d = String(dominio || '').toLowerCase();
-    if (!d || esDominioOficial(d)) return false;
+    const oficial = normalizarOrg(org);
+    const clave = claveDeOrg(oficial);
+    if (!d || esDominioOficial(d, oficial)) return false;
 
     // 1) Contiene el dominio oficial completo pero termina en otro sitio
     //    (espe.edu.ec.algo.com) -> el dominio real es "algo.com"
-    if (d.includes(DOMINIO_OFICIAL)) return true;
+    if (d.includes(oficial)) return true;
 
     // 2) Se diferencia del oficial en 1 sola letra (espe.edu.co, espe.edu.ecc)
-    if (levenshtein(d, DOMINIO_OFICIAL) <= 1) return true;
+    if (levenshtein(d, oficial) <= 1) return true;
 
     // 3) Comparación por partes: separamos por puntos y guiones
     const partes = d.split(/[.\-_]+/).filter(Boolean);
     const pareceUniversidadEc = partes.includes('edu') || partes.includes('ec');
     for (const parte of partes) {
-      // "espe" como parte de un dominio que no es el oficial (espe.com, espe-ec.net)
-      if (parte === 'espe') return true;
+      // la palabra de la institución en un dominio que no es el oficial (espe.com, espe-ec.net)
+      if (parte === clave) return true;
       // Una letra cambiada ("esp3", "espa", "eespe") + "edu"/"ec" (esp3.edu.ec)
-      if (pareceUniversidadEc && parte.length >= 3 && parte.length <= 5 &&
-          levenshtein(parte, 'espe') <= 1) return true;
+      if (pareceUniversidadEc && clave.length >= 3 && parte.length >= 3 &&
+          Math.abs(parte.length - clave.length) <= 1 &&
+          levenshtein(parte, clave) <= 1) return true;
     }
 
     // 4) Todo pegado: "espeedu.com", "espeec.net"
     const compacto = d.replace(/[^a-z0-9]/g, '');
-    if (/^(espe|esp3|3spe)(edu|ec)/.test(compacto)) return true;
+    if (new RegExp('^' + escaparRegex(clave) + '(edu|ec)').test(compacto.replace(/3/g, 'e'))) return true;
 
     return false;
   }
@@ -258,6 +277,9 @@
     datos = datos || {};
     const nombre = String(datos.nombre || '').trim();
     const email = String(datos.email || '').trim().toLowerCase();
+    const org = normalizarOrg(datos.org);
+    const clave = claveDeOrg(org);
+    const palabrasInstitucion = PALABRAS_ESPE.concat([clave]);
     const dominio = dominioDeEmail(email);
     const usuario = email.split('@')[0] || '';
     const textoCompleto = (datos.asunto || '') + '\n' + (datos.cuerpo || '');
@@ -280,37 +302,37 @@
       reasons.push({ puntos: puntos, texto: texto, informe: informe || texto });
     }
 
-    // --- Regla 1: el nombre (o la dirección) dice ESPE, el dominio no -----
-    if (dominio && !esDominioOficial(dominio)) {
-      const enNombre = palabras(nombre).filter(function (p) { return PALABRAS_ESPE.includes(p); });
-      const enUsuario = palabras(usuario).filter(function (p) { return PALABRAS_ESPE.includes(p); });
+    // --- Regla 1: el nombre (o la dirección) suena a la organización, el dominio no
+    if (dominio && !esDominioOficial(dominio, org)) {
+      const enNombre = palabras(nombre).filter(function (p) { return palabrasInstitucion.includes(p); });
+      const enUsuario = palabras(usuario).filter(function (p) { return palabrasInstitucion.includes(p); });
       if (enNombre.length) {
         sumar(PUNTOS.NOMBRE_ESPE,
           'El nombre dice "' + nombre + '" pero el correo viene de ' + email +
-          ', no de @' + DOMINIO_OFICIAL + '.',
+          ', no de @' + org + '.',
           'El nombre visible es "' + nombre + '", pero la dirección real (' + email +
-          ') no pertenece a ' + DOMINIO_OFICIAL + '.');
+          ') no pertenece a ' + org + '.');
       } else if (enUsuario.length) {
         sumar(PUNTOS.NOMBRE_ESPE,
-          'La dirección ' + email + ' intenta parecer de la ESPE ("' + enUsuario[0] +
-          '"), pero no termina en @' + DOMINIO_OFICIAL + '.',
+          'La dirección ' + email + ' intenta parecer de tu organización ("' + enUsuario[0] +
+          '"), pero no termina en @' + org + '.',
           'La dirección ' + email + ' intenta parecer institucional, pero no pertenece a ' +
-          DOMINIO_OFICIAL + '.');
+          org + '.');
       }
     }
 
     // --- Regla 2: dominio parecido al oficial (remitente o enlaces) -------
-    if (esDominioParecido(dominio)) {
+    if (esDominioParecido(dominio, org)) {
       sumar(PUNTOS.DOMINIO_PARECIDO,
-        'El dominio "' + dominio + '" imita al oficial "' + DOMINIO_OFICIAL +
+        'El dominio "' + dominio + '" imita al oficial "' + org +
         '", pero NO es el mismo.',
-        'El dominio del remitente (' + dominio + ') imita al dominio oficial ' + DOMINIO_OFICIAL + '.');
+        'El dominio del remitente (' + dominio + ') imita al dominio oficial ' + org + '.');
     } else {
-      const imitador = enlaces.find(function (e) { return esDominioParecido(e.host); });
+      const imitador = enlaces.find(function (e) { return esDominioParecido(e.host, org); });
       if (imitador) {
         sumar(PUNTOS.DOMINIO_PARECIDO,
           'Un enlace lleva a "' + imitador.host + '", una página que imita al dominio oficial "' +
-          DOMINIO_OFICIAL + '". Puede ser una página clonada para robar tu clave.',
+          org + '". Puede ser una página clonada para robar tu clave.',
           'Contiene un enlace hacia ' + imitador.host + ', un dominio que imita al oficial y ' +
           'podría alojar una página clonada para robar credenciales.');
       }
@@ -353,7 +375,7 @@
     if (sensibles.length) {
       sumar(PUNTOS.DATOS_SENSIBLES,
         'Pide datos personales o dinero: ' + listar(sensibles.slice(0, 4)) +
-        '. La ESPE nunca te pedirá tu contraseña por correo.',
+        '. Tu organización nunca te pedirá tu contraseña por correo.',
         informeSensibles(sensibles));
     }
 
@@ -361,6 +383,20 @@
     if (email && reportados.includes(email)) {
       sumar(PUNTOS.REPORTADO, 'Ya reportaste a ' + email + ' como remitente falso.',
         'Ya había reportado anteriormente a este remitente.');
+    }
+
+    // --- Regla 8: reportes de la comunidad (miembros de la misma organización)
+    const com = datos.comunidad || {};
+    const reportesCom = Math.floor(Number(com.reportes)) || 0;
+    const umbralCom = Math.floor(Number(com.umbral)) || 0;
+    if (reportesCom >= 1 && reportesCom >= umbralCom) {
+      sumar(PUNTOS.COMUNIDAD_CONFIRMADO,
+        'Confirmado como engaño por ' + reportesCom + ' miembros de tu organización',
+        'Confirmado como engaño por ' + reportesCom + ' miembros de la organización ' + org + '.');
+    } else if (reportesCom >= 1) {
+      sumar(PUNTOS.COMUNIDAD_PENDIENTE,
+        'Reportado por ' + reportesCom + ' miembro(s) de tu organización, pendiente de confirmación',
+        'Reportado por ' + reportesCom + ' miembro(s) de la organización ' + org + ', pendiente de confirmación.');
     }
 
     // --- Resultado --------------------------------------------------------
@@ -374,7 +410,8 @@
       reasons: reasons,             // [{ puntos, texto }]
       email: email,
       dominio: dominio,
-      oficial: esDominioOficial(dominio),
+      oficial: esDominioOficial(dominio, org),
+      org: org,
       reportado: !!email && reportados.includes(email)
     };
   }

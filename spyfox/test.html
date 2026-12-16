@@ -152,6 +152,54 @@
         }
       },
       {
+        titulo: '13. Otra organización (uce.edu.ec): uce-edu.com imita a su dominio',
+        esperado: 'rojo',
+        datos: {
+          org: 'uce.edu.ec',
+          nombre: 'Soporte UCE',
+          email: 'soporte@uce-edu.com',
+          asunto: 'Aviso',
+          cuerpo: 'Revisa tu cuenta.',
+          enlaces: []
+        }
+      },
+      {
+        titulo: '14. Otra organización (uce.edu.ec): juan@uce.edu.ec es oficial',
+        esperado: 'verde',
+        datos: {
+          org: 'uce.edu.ec',
+          nombre: 'Juan Mena',
+          email: 'juan@uce.edu.ec',
+          asunto: 'Reunión',
+          cuerpo: 'Nos vemos mañana en el laboratorio.',
+          enlaces: []
+        }
+      },
+      {
+        titulo: '15. Comunidad: 2 de 2 miembros confirman el engaño (+60)',
+        esperado: 'rojo',
+        datos: {
+          nombre: 'Promociones',
+          email: 'promos@ejemplo.com',
+          asunto: 'Hola',
+          cuerpo: 'Mira esta oferta.',
+          enlaces: [],
+          comunidad: { reportes: 2, umbral: 2 }
+        }
+      },
+      {
+        titulo: '16. Comunidad: 1 de 2 miembros reportó (+25, pendiente)',
+        esperado: 'verde',
+        datos: {
+          nombre: 'Promociones',
+          email: 'promos@ejemplo.com',
+          asunto: 'Hola',
+          cuerpo: 'Mira esta oferta.',
+          enlaces: [],
+          comunidad: { reportes: 1, umbral: 2 }
+        }
+      },
+      {
         titulo: '9. Cuenta oficial comprometida: @espe.edu.ec pidiendo la contraseña',
         esperado: 'amarillo',
         datos: {
