@@ -8,7 +8,7 @@ const BASE_DEMO = new Date('2026-12-14T14:10:00').getTime();
 let AHORA = new Date();
 const DESFASE = AHORA.getTime() - BASE_DEMO;
 const DOMINIO_OFICIAL = 'espe.edu.ec';
-const CLAVE_PANEL = 'spyfoxPanelTics'; // la misma clave que usa content.js
+const CLAVE_PANEL = 'spyfoxPanelInstitucional'; // la misma clave que usa content.js
 const DIA_MS = 86400000;
 
 // Reportes de demostración por día (los últimos 14 días; el último es hoy)
@@ -18,20 +18,19 @@ const REPORTES = [
   {
     id: 'R-1048', fecha: '2026-12-14T13:52', estado: 'nuevo',
     nombre: 'Ing. Carlos Pérez', email: 'perez.docente@gmail.com', suplanta: 'Docente',
-    asunto: 'Material del curso - URGENTE', tipo: 'Cobro falso',
+    tipo: 'Cobro falso',
     riesgo: 100, ia: { veredicto: 'phishing', confianza: 95 }, reportes: 23,
     senales: [
       'El nombre visible es "Ing. Carlos Pérez", pero la dirección real no pertenece a espe.edu.ec.',
       'Solicita dinero y datos personales ("pago", "transferencia", "cédula").',
       'Usa un tono de urgencia o amenaza ("urgente", "hasta las 6 pm").'
     ],
-    enlaces: [],
-    extracto: 'Estimados estudiantes:\nDeben realizar el pago de $15 por transferencia y enviar una foto de su cédula hasta las 6 pm para recibir el material del segundo parcial. Quien no lo haga no podrá rendir el examen.'
+    enlaces: []
   },
   {
     id: 'R-1047', fecha: '2026-12-14T13:20', estado: 'revision',
-    nombre: 'Mesa de Ayuda TICS', email: 'soporte@espe-edu.com', suplanta: 'TICS',
-    asunto: 'Su cuenta será suspendida en 24 horas', tipo: 'Robo de contraseñas',
+    nombre: 'Mesa de Ayuda TI', email: 'soporte@espe-edu.com', suplanta: 'Soporte de TI',
+    tipo: 'Robo de contraseñas',
     riesgo: 100, ia: { veredicto: 'phishing', confianza: 90 }, reportes: 41,
     senales: [
       'El dominio del remitente (espe-edu.com) imita al dominio oficial espe.edu.ec.',
@@ -39,13 +38,12 @@ const REPORTES = [
       'Usa un tono de urgencia o amenaza ("será suspendida", "24 horas").',
       'Solicita datos personales o credenciales ("usuario y contraseña").'
     ],
-    enlaces: [{ texto: 'miespe.espe.edu.ec', destino: 'espe-edu.com/login' }],
-    extracto: 'Estimado usuario:\nDetectamos actividad inusual en su cuenta. Su cuenta será suspendida en 24 horas si no confirma su usuario y contraseña en el siguiente enlace: miespe.espe.edu.ec'
+    enlaces: [{ texto: 'miespe.espe.edu.ec', destino: 'espe-edu.com/login' }]
   },
   {
     id: 'R-1046', fecha: '2026-12-14T11:05', estado: 'nuevo',
-    nombre: 'Unidad de Tecnologías de la Información', email: 'practicante.redes@espe.edu.ec', suplanta: 'TICS',
-    asunto: 'URGENTE - ACTUALIZACIÓN OBLIGATORIA DE DATOS', tipo: 'Robo de contraseñas',
+    nombre: 'Unidad de Tecnologías de la Información', email: 'practicante.redes@espe.edu.ec', suplanta: 'Soporte de TI',
+    tipo: 'Robo de contraseñas',
     riesgo: 100, ia: { veredicto: 'sospechoso', confianza: 80 }, reportes: 17,
     senales: [
       'Contiene un enlace hacia actualiza-espe.site, un dominio que imita al oficial y podría alojar una página clonada.',
@@ -53,110 +51,101 @@ const REPORTES = [
       'Usa un tono de urgencia o amenaza ("urgente", "será suspendida", "24 horas").',
       'Solicita datos personales o credenciales ("usuario y contraseña").'
     ],
-    enlaces: [{ texto: 'miespe.espe.edu.ec', destino: 'actualiza-espe.site/datos' }],
-    extracto: 'Estimad@ usuari@:\nNos encontramos realizando tareas de mantenimiento a nuestras bases de datos. Su cuenta será suspendida en 24 horas. Para volver a acceder por favor confirme su usuario y contraseña aquí: miespe.espe.edu.ec'
+    enlaces: [{ texto: 'miespe.espe.edu.ec', destino: 'actualiza-espe.site/datos' }]
   },
   {
     id: 'R-1045', fecha: '2026-12-14T09:40', estado: 'revision',
     nombre: 'Bienestar Estudiantil ESPE', email: 'becas.espe@outlook.com', suplanta: 'Bienestar Estudiantil',
-    asunto: 'Beca socioeconómica aprobada: confirme sus datos', tipo: 'Beca o premio falso',
+    tipo: 'Beca o premio falso',
     riesgo: 85, ia: { veredicto: 'phishing', confianza: 88 }, reportes: 12,
     senales: [
       'La dirección becas.espe@outlook.com intenta parecer institucional, pero no pertenece a espe.edu.ec.',
       'Usa un acortador de enlaces (bit.ly) que oculta el destino real.',
       'Solicita datos personales o credenciales ("cédula", "número de cuenta").'
     ],
-    enlaces: [{ texto: 'Confirmar mis datos', destino: 'bit.ly/beca-espe-2026' }],
-    extracto: 'Felicitaciones, su beca socioeconómica fue aprobada. Para recibir el depósito confirme su número de cédula y su cuenta bancaria antes del viernes.'
+    enlaces: [{ texto: 'Confirmar mis datos', destino: 'bit.ly/beca-espe-2026' }]
   },
   {
     id: 'R-1044', fecha: '2026-12-13T17:15', estado: 'bloqueado',
     nombre: 'Tesorería ESPE', email: 'tesoreria.espe@hotmail.com', suplanta: 'Tesorería',
-    asunto: 'Valores pendientes de matrícula', tipo: 'Cobro falso',
+    tipo: 'Cobro falso',
     riesgo: 90, ia: { veredicto: 'phishing', confianza: 92 }, reportes: 19,
     senales: [
       'La dirección tesoreria.espe@hotmail.com intenta parecer institucional, pero no pertenece a espe.edu.ec.',
       'Un enlace apunta directamente a una dirección IP (190.12.45.8) en lugar de un dominio.',
       'Solicita dinero ("pago", "valores pendientes").'
     ],
-    enlaces: [{ texto: 'pagos.espe.edu.ec', destino: '190.12.45.8/pago' }],
-    extracto: 'Registramos valores pendientes en su matrícula. Realice el pago hoy para evitar la anulación de su inscripción.'
+    enlaces: [{ texto: 'pagos.espe.edu.ec', destino: '190.12.45.8/pago' }]
   },
   {
     id: 'R-1043', fecha: '2026-12-13T15:02', estado: 'bloqueado',
     nombre: 'Secretaría Académica', email: 'notificaciones@espee.edu.ec', suplanta: 'Secretaría Académica',
-    asunto: 'Notas del segundo parcial publicadas', tipo: 'Robo de contraseñas',
+    tipo: 'Robo de contraseñas',
     riesgo: 75, ia: { veredicto: 'sospechoso', confianza: 70 }, reportes: 8,
     senales: [
       'El dominio del remitente (espee.edu.ec) imita al dominio oficial espe.edu.ec.',
       'Un enlace muestra "Ver notas", pero dirige a espee.edu.ec.'
     ],
-    enlaces: [{ texto: 'Ver notas', destino: 'espee.edu.ec/notas' }],
-    extracto: 'Las notas del segundo parcial ya están disponibles. Inicie sesión con su cuenta institucional para revisarlas.'
+    enlaces: [{ texto: 'Ver notas', destino: 'espee.edu.ec/notas' }]
   },
   {
     id: 'R-1042', fecha: '2026-12-13T10:30', estado: 'revision',
     nombre: 'Rectorado ESPE', email: 'rectorado.espe@gmail.com', suplanta: 'Autoridades',
-    asunto: 'Comunicado oficial: encuesta obligatoria', tipo: 'Suplantación de autoridades',
+    tipo: 'Suplantación de autoridades',
     riesgo: 60, ia: { veredicto: 'sospechoso', confianza: 65 }, reportes: 5,
     senales: [
       'El nombre visible es "Rectorado ESPE", pero la dirección real no pertenece a espe.edu.ec.',
       'Usa un tono de urgencia o amenaza ("obligatoria").'
     ],
-    enlaces: [{ texto: 'Responder encuesta', destino: 'forms-espe.com/encuesta' }],
-    extracto: 'Por disposición del Rectorado, todos los estudiantes deben completar la siguiente encuesta obligatoria con sus datos personales.'
+    enlaces: [{ texto: 'Responder encuesta', destino: 'forms-espe.com/encuesta' }]
   },
   {
     id: 'R-1041', fecha: '2026-12-12T18:45', estado: 'descartado',
     nombre: 'Coordinación de Software', email: 'coordinacion.software@espe.edu.ec', suplanta: '',
-    asunto: 'Cambio de aula para el examen', tipo: 'Falso positivo',
+    tipo: 'Falso positivo',
     riesgo: 15, ia: { veredicto: 'seguro', confianza: 90 }, reportes: 2,
     senales: ['Usa un tono de urgencia o amenaza ("urgente").'],
-    enlaces: [],
-    extracto: 'Les informamos que el examen del jueves se tomará en el aula 302. Es urgente que lo tengan en cuenta.'
+    enlaces: []
   },
   {
     id: 'R-1040', fecha: '2026-12-12T09:12', estado: 'bloqueado',
     nombre: 'Sorteo ESPE 2026', email: 'premios@sorteos-universitarios.com', suplanta: 'Autoridades',
-    asunto: 'Ganaste una laptop: reclámala hoy', tipo: 'Beca o premio falso',
+    tipo: 'Beca o premio falso',
     riesgo: 70, ia: { veredicto: 'phishing', confianza: 85 }, reportes: 9,
     senales: [
       'La dirección premios@sorteos-universitarios.com intenta parecer institucional, pero no pertenece a espe.edu.ec.',
       'Solicita dinero ("pago de envío").'
     ],
-    enlaces: [{ texto: 'Reclamar premio', destino: 'sorteos-universitarios.com/reclamo' }],
-    extracto: 'Felicidades, fuiste seleccionado en el sorteo de fin de año. Solo debes cubrir el pago de envío de $9,99 hoy.'
+    enlaces: [{ texto: 'Reclamar premio', destino: 'sorteos-universitarios.com/reclamo' }]
   },
   {
     id: 'R-1039', fecha: '2026-12-11T16:30', estado: 'bloqueado',
-    nombre: 'Soporte Microsoft ESPE', email: 'soporte.office365@outlook.com', suplanta: 'TICS',
-    asunto: 'Su buzón está lleno', tipo: 'Robo de contraseñas',
+    nombre: 'Soporte Microsoft ESPE', email: 'soporte.office365@outlook.com', suplanta: 'Soporte de TI',
+    tipo: 'Robo de contraseñas',
     riesgo: 85, ia: { veredicto: 'phishing', confianza: 93 }, reportes: 27,
     senales: [
       'El nombre visible es "Soporte Microsoft ESPE", pero la dirección real no pertenece a espe.edu.ec.',
       'Usa un acortador de enlaces (tinyurl.com) que oculta el destino real.',
       'Solicita datos personales o credenciales ("contraseña").'
     ],
-    enlaces: [{ texto: 'Ampliar almacenamiento', destino: 'tinyurl.com/espe-buzon' }],
-    extracto: 'Su buzón alcanzó el 99 % de su capacidad. Ingrese su contraseña para ampliar el almacenamiento y no perder sus correos.'
+    enlaces: [{ texto: 'Ampliar almacenamiento', destino: 'tinyurl.com/espe-buzon' }]
   },
   {
     id: 'R-1038', fecha: '2026-12-10T08:20', estado: 'bloqueado',
     nombre: 'Ing. Andrea Mendoza', email: 'ing.mendoza.espe@gmail.com', suplanta: 'Docente',
-    asunto: 'Pago de laboratorio - último día', tipo: 'Cobro falso',
+    tipo: 'Cobro falso',
     riesgo: 100, ia: { veredicto: 'phishing', confianza: 96 }, reportes: 14,
     senales: [
       'La dirección ing.mendoza.espe@gmail.com intenta parecer institucional, pero no pertenece a espe.edu.ec.',
       'Solicita dinero ("pago", "depósito").',
       'Usa un tono de urgencia o amenaza ("último día").'
     ],
-    enlaces: [],
-    extracto: 'Recuerden que hoy es el último día para depositar $20 del uso del laboratorio. Envíen el comprobante a este correo.'
+    enlaces: []
   }
 ];
 
 const CAMPANAS = [
-  { nombre: 'Falsa suspensión de cuenta', detalle: 'Imita a TICS y pide la contraseña', correos: 3, estudiantes: 85, desde: '11 dic', estado: 'activa' },
+  { nombre: 'Falsa suspensión de cuenta', detalle: 'Imita al soporte de TI y pide la contraseña', correos: 3, estudiantes: 85, desde: '11 dic', estado: 'activa' },
   { nombre: 'Cobros a nombre de docentes', detalle: 'Pide pagos por material o laboratorio', correos: 3, estudiantes: 56, desde: '10 dic', estado: 'activa' },
   { nombre: 'Becas y premios falsos', detalle: 'Pide cédula, cuenta bancaria o un pago', correos: 2, estudiantes: 21, desde: '12 dic', estado: 'contenida' },
   { nombre: 'Notas en un sitio clonado', detalle: 'Lleva a un inicio de sesión falso', correos: 1, estudiantes: 8, desde: '13 dic', estado: 'contenida' }
@@ -180,11 +169,11 @@ function todos() { return EN_VIVO.concat(REPORTES); }
 // Historial de acciones de cada reporte (se arma al inicio y crece con las acciones)
 REPORTES.forEach(function (r) {
   const fecha = new Date(r.fecha);
-  r.historial = [{ fecha: fecha, texto: 'Primer reporte recibido desde SpyFox.' }];
+  r.historial = [{ fecha: fecha, texto: 'Primer reporte de la comunidad recibido desde SpyFox.' }];
   if (r.reportes > 1) {
-    r.historial.push({ fecha: new Date(fecha.getTime() + 25 * 60000), texto: (r.reportes - 1) + ' estudiantes más reportaron el mismo correo.' });
+    r.historial.push({ fecha: new Date(fecha.getTime() + 25 * 60000), texto: (r.reportes - 1) + ' miembros más reportaron el mismo correo.' });
   }
-  if (r.estado === 'revision') r.historial.push({ fecha: new Date(fecha.getTime() + 40 * 60000), texto: 'Equipo TICS empezó la revisión.' });
+  if (r.estado === 'revision') r.historial.push({ fecha: new Date(fecha.getTime() + 40 * 60000), texto: 'El equipo de seguridad institucional empezó la revisión.' });
   if (r.estado === 'bloqueado') r.historial.push({ fecha: new Date(fecha.getTime() + 95 * 60000), texto: 'Remitente bloqueado en el correo institucional.' });
   if (r.estado === 'descartado') r.historial.push({ fecha: new Date(fecha.getTime() + 60 * 60000), texto: 'Marcado como falso positivo: el correo es legítimo.' });
 });
@@ -277,8 +266,8 @@ function pintarKpis() {
   const comprometidas = pendientes.filter(function (r) { return esInstitucional(r.email); }).length;
 
   const datos = [
-    { etiqueta: 'Reportes de estudiantes', valor: total, detalle: [el('span', { class: 'sube', texto: '+' + cambio + ' %' }), ' esta semana'] },
-    { etiqueta: 'Correos falsos distintos', valor: todos().filter(function (r) { return r.estado !== 'descartado'; }).length, detalle: ['Agrupados por remitente y asunto'] },
+    { etiqueta: 'Reportes de la comunidad', valor: total, detalle: [el('span', { class: 'sube', texto: '+' + cambio + ' %' }), ' esta semana'] },
+    { etiqueta: 'Correos falsos distintos', valor: todos().filter(function (r) { return r.estado !== 'descartado'; }).length, detalle: ['Agrupados por remitente'] },
     { etiqueta: 'Pendientes de revisión', valor: pendientes.length, detalle: [comprometidas ? comprometidas + ' desde cuenta institucional' : 'Ninguno desde cuentas @espe'], destacado: true },
     { etiqueta: 'Remitentes bloqueados', valor: bloqueados, detalle: ['En los últimos 14 días'] },
     { etiqueta: 'Tiempo medio hasta bloquear', valor: '1 h 40 min', detalle: ['Desde el primer reporte'] }
@@ -418,7 +407,7 @@ function reportesFiltrados() {
   return todos().filter(function (r) {
     if (estado && r.estado !== estado) return false;
     if (riesgo && nivelRiesgo(r.riesgo).clave !== riesgo) return false;
-    if (texto && !(r.nombre + ' ' + r.email + ' ' + r.asunto).toLowerCase().includes(texto)) return false;
+    if (texto && !(r.nombre + ' ' + r.email + ' ' + r.tipo).toLowerCase().includes(texto)) return false;
     return true;
   }).sort(function (a, b) {
     if (orden === 'reportes') return b.reportes - a.reportes;
@@ -446,7 +435,7 @@ function pintarTabla() {
         el('div', { class: 'remitente-email', texto: r.email }),
         esInstitucional(r.email) && r.estado !== 'descartado' ? el('div', { class: 'institucional', texto: 'Cuenta institucional' }) : null
       ]),
-      el('td', {}, [el('button', { class: 'boton-asunto', type: 'button', texto: r.asunto,
+      el('td', {}, [el('button', { class: 'boton-asunto', type: 'button', texto: r.tipo,
         onclick: function (e) { e.stopPropagation(); abrirDetalle(r); } })]),
       el('td', {}, [chip(nivel.texto + ' ' + r.riesgo, nivel.clase)]),
       el('td', {}, [chipIA(r.ia)]),
@@ -494,7 +483,7 @@ function pintarDetalle() {
   const institucional = esInstitucional(r.email);
 
   document.getElementById('detalle-titulo').replaceChildren(
-    el('span', { class: 'id', texto: r.id + ' · ' + fechaRelativa(r.fecha) + (r.vivo ? ' · En vivo desde SpyFox' : '') }), r.asunto);
+    el('span', { class: 'id', texto: r.id + ' · ' + fechaRelativa(r.fecha) + (r.vivo ? ' · En vivo desde SpyFox' : '') }), r.tipo);
 
   const cuerpo = [];
   cuerpo.push(el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, [
@@ -513,7 +502,7 @@ function pintarDetalle() {
     el('dt', { texto: 'Nombre mostrado' }), el('dd', { texto: r.nombre }),
     el('dt', { texto: 'Se hace pasar por' }), el('dd', { texto: r.suplanta || 'Nadie (correo legítimo)' }),
     el('dt', { texto: 'Tipo de engaño' }), el('dd', { texto: r.tipo }),
-    el('dt', { texto: 'Lo reportaron' }), el('dd', { class: 'num', texto: r.reportes + (r.reportes === 1 ? ' estudiante' : ' estudiantes') })
+    el('dt', { texto: 'Lo reportaron' }), el('dd', { class: 'num', texto: r.reportes + (r.reportes === 1 ? ' miembro' : ' miembros') })
   ])]));
 
   cuerpo.push(seccion('Señales detectadas por SpyFox', [
@@ -524,14 +513,16 @@ function pintarDetalle() {
     cuerpo.push(seccion('Enlaces del correo', [
       el('ul', {}, r.enlaces.map(function (e) {
         return el('li', { class: 'enlace-falso' }, [
-          'Muestra "' + e.texto + '" → lleva a ',
+          e.texto ? 'Muestra "' + e.texto + '" → lleva a ' : 'Lleva a ',
           el('span', { class: 'destino', texto: e.destino })
         ]);
       }))
     ]));
   }
 
-  cuerpo.push(seccion('Contenido del mensaje', [el('blockquote', { texto: r.extracto })]));
+  cuerpo.push(seccion('Contenido del mensaje', [
+    r.extracto ? el('blockquote', { texto: r.extracto }) : el('p', { class: 'nota', texto: 'No se almacena el contenido del correo.' })
+  ]));
 
   cuerpo.push(seccion('Historial', [
     el('ul', { class: 'historial' }, r.historial.map(function (h) {
@@ -585,13 +576,13 @@ function pintarAcciones() {
           gratuito ? 'Remitente bloqueado' : 'Dominio bloqueado');
       } }));
   }
-  acciones.push(el('button', { class: 'boton', type: 'button', texto: 'Avisar a los estudiantes',
+  acciones.push(el('button', { class: 'boton', type: 'button', texto: 'Avisar a la comunidad',
     onclick: function () {
-      registrarAccion(null, 'Se envió una alerta a la comunidad universitaria sobre este correo.', 'Alerta enviada a los estudiantes');
+      registrarAccion(null, 'Se envió una alerta a la comunidad sobre este remitente.', 'Alerta enviada a la comunidad');
     } }));
   if (r.estado === 'nuevo') {
     acciones.push(el('button', { class: 'boton', type: 'button', texto: 'Tomar para revisión',
-      onclick: function () { registrarAccion('revision', 'Equipo TICS empezó la revisión.', 'Reporte en revisión'); } }));
+      onclick: function () { registrarAccion('revision', 'El equipo de seguridad institucional empezó la revisión.', 'Reporte en revisión'); } }));
   }
   if (r.estado !== 'descartado') {
     acciones.push(el('button', { class: 'boton', type: 'button', texto: 'Es un falso positivo',
@@ -651,7 +642,7 @@ function cargarEnVivo(lista, avisarNuevos) {
     const nuevos = EN_VIVO.filter(function (r) { return !anteriores.has(r.claveVivo); });
     nuevos.forEach(function (r) { recienLlegados.add(r.claveVivo); });
     if (nuevos.length) {
-      avisar('Nuevo reporte recibido: ' + nuevos[0].asunto);
+      avisar('Nuevo reporte de la comunidad: ' + nuevos[0].tipo);
       setTimeout(function () { nuevos.forEach(function (r) { recienLlegados.delete(r.claveVivo); }); }, 2600);
     }
   }

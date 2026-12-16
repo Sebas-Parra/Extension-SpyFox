@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "chosen": "04-chip-cabecera.html",
+  "handoffs": {
+    "03-consola-seguridad.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T04:05:50.507Z",
+      "startedAt": null,
+      "implementedAt": "2026-12-16T04:12:28.320Z",
+      "note": "Banner, chip Engaño y popup en spyfox/. Preview con Gmail simulado; ?ia=pendiente|error y ?ancho=N.",
+      "previewUrl": "http://127.0.0.1:8766/preview.html"
+    },
+    "04-chip-cabecera.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-16T04:23:21.667Z",
+      "startedAt": "2026-12-16T04:23:49.967Z",
+      "implementedAt": "2026-12-16T04:35:45.466Z",
+      "note": "Chip en cabecera, panel flotante, resumen rojo una vez, aviso de enlace y franja de respaldo. ?prueba=1 ejecuta 47 comprobaciones.",
+      "previewUrl": "http://127.0.0.1:8766/preview.html"
+    }
+  }
+}

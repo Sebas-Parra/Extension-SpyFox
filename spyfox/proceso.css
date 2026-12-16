@@ -1,5 +1,5 @@
 /* Página "Proceso en vivo": visual y con poco texto, pensada para proyectarla.
-   Mismos colores que el panel de TICS. Iconos SVG dibujados en proceso.js. */
+   Mismos colores que el Panel institucional. Iconos SVG dibujados en proceso.js. */
 :root {
   --fondo: #f4f5f7;
   --panel: #ffffff;

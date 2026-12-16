@@ -6,34 +6,41 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <!-- Franja azul marino: marca, organización y contadores -->
   <header class="cabecera">
-    <img src="icons/icon48.png" alt="" width="36" height="36">
-    <div>
-      <h1>SpyFox</h1>
-      <p class="sub">Detector de correos falsos · ESPE</p>
+    <div class="marca">
+      <svg class="logo" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+        <path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="currentColor"/>
+        <path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#0b1f3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>SpyFox</h1>
+        <p class="sub" id="sub-org">Detector de correos falsos</p>
+      </div>
     </div>
-  </header>
 
-  <!-- Contadores -->
-  <section class="contadores" aria-label="Resumen">
-    <div class="contador">
-      <span class="num" id="cnt-analizados">0</span>
-      <span class="etq">Analizados</span>
-    </div>
-    <div class="contador alerta">
-      <span class="num" id="cnt-sospechosos">0</span>
-      <span class="etq">Sospechosos</span>
-    </div>
-    <div class="contador reportado">
-      <span class="num" id="cnt-reportados">0</span>
-      <span class="etq">Reportados</span>
-    </div>
-  </section>
+    <!-- Contadores -->
+    <section class="contadores" aria-label="Resumen">
+      <div class="contador">
+        <span class="etq">Analizados</span>
+        <span class="num" id="cnt-analizados">0</span>
+      </div>
+      <div class="contador alerta">
+        <span class="etq">Sospechosos</span>
+        <span class="num" id="cnt-sospechosos">0</span>
+      </div>
+      <div class="contador reportado">
+        <span class="etq">Reportados</span>
+        <span class="num" id="cnt-reportados">0</span>
+      </div>
+    </section>
+  </header>
 
   <!-- Pestañas -->
   <nav class="pestanas" role="tablist">
     <button type="button" role="tab" id="tab-historial" aria-selected="true" aria-controls="panel-historial">Historial</button>
     <button type="button" role="tab" id="tab-reportados" aria-selected="false" aria-controls="panel-reportados">Reportados</button>
+    <button type="button" role="tab" id="tab-comunidad" aria-selected="false" aria-controls="panel-comunidad">Comunidad</button>
     <button type="button" role="tab" id="tab-ia" aria-selected="false" aria-controls="panel-ia">Ajustes</button>
   </nav>
 
@@ -48,24 +55,24 @@
     <p class="vacio" id="vacio-reportados">Aún no has reportado remitentes.</p>
   </section>
 
+  <section id="panel-comunidad" role="tabpanel" aria-labelledby="tab-comunidad" hidden>
+    <p class="vacio" id="com-estado"></p>
+    <div id="com-datos" hidden>
+      <h2 class="seccion" id="com-org"></h2>
+      <h2 class="seccion">Tus reportes</h2>
+      <div class="kpis" id="com-individual"></div>
+      <p class="impacto" id="com-protegidos"></p>
+      <h2 class="seccion">Tu organización</h2>
+      <div class="kpis" id="com-org-kpis"></div>
+      <p class="ayuda" id="com-org-aviso" hidden></p>
+    </div>
+  </section>
+
   <section id="panel-ia" role="tabpanel" aria-labelledby="tab-ia" hidden>
     <h2 class="seccion">Para la presentación</h2>
     <button type="button" class="boton-panel" id="btn-proceso">Ver proceso en vivo</button>
-    <button type="button" class="boton-panel" id="btn-panel">Abrir panel de TICS (demo)</button>
-
-    <h2 class="seccion">Reportes a TICS</h2>
-    <label class="interruptor">
-      <input type="checkbox" id="tics-activo">
-      <span>Al pulsar "Reportar como falso", preparar un correo para TICS</span>
-    </label>
-    <form class="modelo" id="form-tics">
-      <label for="tics-correo">Correo de TICS</label>
-      <div class="fila">
-        <input id="tics-correo" type="email" spellcheck="false" autocomplete="off" placeholder="dirección oficial de TICS">
-        <button type="submit">Guardar</button>
-      </div>
-      <p class="ayuda" id="tics-aviso">El correo se abre ya escrito en una pestaña nueva; tú lo revisas y pulsas Enviar.</p>
-    </form>
+    <button type="button" class="boton-panel" id="btn-panel">Abrir panel institucional (demo)</button>
+    <p class="ayuda">Páginas de demostración: se abren en una pestaña nueva y solo usan datos de este equipo.</p>
 
     <h2 class="seccion">Inteligencia artificial</h2>
     <p class="estado-ia" id="estado-ia">Comprobando…</p>
@@ -83,8 +90,9 @@
     <p class="ayuda">Si tu equipo lo permite se usa la IA integrada de Chrome; si no, Ollama en esta computadora. En ambos casos el correo no sale de tu equipo.</p>
   </section>
 
-  <footer class="pie">El análisis (reglas e IA) se hace en tu equipo. Solo sale lo que tú decidas enviar a TICS.</footer>
+  <footer class="pie">El contenido de tus correos se analiza en tu equipo. A la comunidad solo viaja la huella de las cuentas que reportas.</footer>
 
+  <script src="config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

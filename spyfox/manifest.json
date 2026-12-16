@@ -3,12 +3,13 @@
   "name": "SpyFox - Detector de correos falsos",
   "short_name": "SpyFox",
   "version": "1.1.0",
-  "description": "Semáforo en Gmail que avisa si un correo puede ser falso o suplantar a la ESPE. Reglas + IA local; nada sale del equipo.",
+  "description": "Semáforo en Gmail que avisa si un correo puede ser falso o suplantar a la ESPE. Reglas + IA local: el contenido de tus correos se queda en tu equipo y solo se comparte la huella de las cuentas que reportas.",
   "permissions": [
     "storage"
   ],
   "host_permissions": [
-    "http://localhost:11434/*"
+    "http://localhost:11434/*",
+    "https://*.supabase.co/*"
   ],
   "background": {
     "service_worker": "background.js"

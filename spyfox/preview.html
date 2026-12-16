@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Solo para desarrollo: NO está en manifest.json. Sirve spyfox/ con
+       "python -m http.server 8768 --bind 127.0.0.1" y abre /preview.html.
+       Parámetros: ?ia=pendiente | ?ia=error | ?ancho=600 (columna de Gmail)
+       | ?prueba=1 (pulsa chips y enlaces y escribe PASS/FAIL en #resultado). -->
+  <title>Preview SpyFox · usuario@espe.edu.ec</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { margin: 0; padding: 16px 24px; background: #f6f8fc; font: 14px Roboto, Arial, sans-serif; color: #1f1f1f; }
+    h1.dev { margin: 0 0 12px; font-size: 13px; color: #5f6368; font-weight: 400; }
+    .col { max-width: var(--ancho, 900px); margin: 0 auto 24px; }
+    .gmail-msg { background: #fff; border-radius: 8px; padding: 12px 16px 16px; margin-bottom: 16px; }
+    .gmail-msg h2.hP { margin: 0 0 8px; font-size: 20px; font-weight: 400; }
+    .gmail-msg .cab { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 8px; color: #444; }
+    .gmail-msg .av { width: 32px; height: 32px; border-radius: 50%; background: #0b57d0; color: #fff; display: grid; place-items: center; font-weight: 600; flex: none; }
+    .gmail-msg .fecha { margin-left: auto; font-size: 12px; color: #5f6368; }
+    .gmail-msg .otro { font-weight: 700; }
+    .gmail-msg .adn + .adn { border-top: 1px solid #e8eaed; margin-top: 12px; padding-top: 12px; }
+    .gmail-msg .a3s a { color: #0b57d0; }
+    pre#resultado { background: #fff; padding: 12px; border: 1px solid #d0d5dd; font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; }
+    .gmail-msg .gD { font-weight: 700; }
+    table.inbox { width: 100%; border-collapse: collapse; background: #fff; }
+    table.inbox td { padding: 8px 12px; border-top: 1px solid #e8eaed; white-space: nowrap; }
+    table.inbox tr.zA td.asunto { width: 100%; }
+  </style>
+</head>
+<body>
+  <h1 class="dev">Preview de desarrollo (Gmail simulado, sin extensión instalada)</h1>
+  <div class="col" id="col">
+
+    <!-- 1. Rojo: el resumen se abre solo al cargar -->
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Verificación obligatoria de su cuenta institucional</h2>
+        <div class="adn" data-message-id="msg-rojo">
+          <div class="cab"><span class="av">S</span><span class="gD" email="soporte-ti@espe-edu-ec.verificacion-cuenta.com" name="Soporte TI ESPE">Soporte TI ESPE</span><span class="fecha">12 may, 08:14</span></div>
+          <div class="a3s">
+            <p>Estimado usuario de la ESPE: su cuenta será suspendida en 24 horas si no verifica su identidad de inmediato.</p>
+            <p>Ingrese su contraseña institucional aquí: <a id="enlace-rojo" href="http://verificacion-cuenta.com/espe/login">www.espe.edu.ec/verificar</a></p>
+            <p>Unidad de Tecnologías de la Información y Comunicación</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Ámbar -->
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Encuesta de satisfacción estudiantil 2025</h2>
+        <div class="adn" data-message-id="msg-ambar">
+          <div class="cab"><span class="av">E</span><span class="gD" email="encuestas@forms-academicos.net" name="Encuestas Académicas">Encuestas Académicas</span><span class="fecha">12 may, 10:02</span></div>
+          <div class="a3s">
+            <p>Participa en la encuesta de satisfacción estudiantil y ayúdanos a mejorar.</p>
+            <p><a id="enlace-ambar" href="http://185.10.20.30/encuesta">www.espe.edu.ec/encuesta</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Verde -->
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Calendario académico 2025-II publicado</h2>
+        <div class="adn" data-message-id="msg-verde">
+          <div class="cab"><span class="av">R</span><span class="gD" email="registro@espe.edu.ec" name="Registro ESPE">Registro ESPE</span><span class="fecha">11 may, 16:40</span></div>
+          <div class="a3s">
+            <p>Estimados estudiantes, se publicó el calendario académico del periodo 2025-II.</p>
+            <p><a href="https://www.espe.edu.ec/calendario">Ver calendario</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Sin ancla de cabecera (no hay span.gD): se ve la tira de respaldo -->
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Convocatoria a reunión de coordinación</h2>
+        <div class="adn" data-message-id="msg-sin-cabecera">
+          <div class="cab"><span class="av">D</span><span class="otro" email="direccion.sistemas@espe.edu.ec" name="Dirección de Carrera">Dirección de Carrera</span><span class="fecha">12 may, 09:30</span></div>
+          <div class="a3s">
+            <p>Se convoca a reunión de coordinación el jueves a las 10:00 en la sala de videoconferencias.</p>
+            <p><a href="https://www.espe.edu.ec/reuniones">Ver agenda</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Hilo de dos mensajes: un chip por mensaje -->
+    <div role="main">
+      <div class="gmail-msg">
+        <h2 class="hP">Notas parciales del periodo 2025-II</h2>
+        <div class="adn" data-message-id="msg-hilo-1">
+          <div class="cab"><span class="av">C</span><span class="gD" email="coordinacion@espe.edu.ec" name="Coordinación Académica">Coordinación Académica</span><span class="fecha">12 may, 09:05</span></div>
+          <div class="a3s">
+            <p>Estimados estudiantes: la entrega de notas parciales cierra el viernes.</p>
+          </div>
+        </div>
+        <div class="adn" data-message-id="msg-hilo-2">
+          <div class="cab"><span class="av">S</span><span class="gD" email="soporte@espe-edu-ec.verificacion-notas.com" name="Soporte TI ESPE">Soporte TI ESPE</span><span class="fecha">12 may, 11:48</span></div>
+          <div class="a3s">
+            <p>Re: para evitar el bloqueo del sistema de notas, valide su cuenta de inmediato y ingrese su contraseña.</p>
+            <p><a id="enlace-hilo" href="https://www.google.com/url?q=https%3A%2F%2Fverificacion-notas.com%2Fnotas%3Fid%3D88">Validar cuenta en espe.edu.ec/notas</a></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <table class="inbox" aria-label="Bandeja de entrada (simulada)">
+      <tr class="zA"><td><span class="zF" email="registro@espe.edu.ec" name="Registro ESPE">Registro ESPE</span></td>
+        <td class="asunto"><b>Calendario académico 2025-II publicado</b> — Estimados estudiantes…</td><td>11 may</td></tr>
+      <tr class="zA"><td><span class="zF" email="soporte-ti@espe-edu-ec.verificacion-cuenta.com" name="Soporte TI ESPE">Soporte TI ESPE</span></td>
+        <td class="asunto"><b>Verificación obligatoria de su cuenta</b> — Su cuenta será suspendida…</td><td>12 may</td></tr>
+      <tr class="zA"><td><span class="zF" email="encuestas@forms-academicos.net" name="Encuestas Académicas">Encuestas Académicas</span></td>
+        <td class="asunto"><b>Encuesta de satisfacción estudiantil 2025</b> — Participa y ayúdanos…</td><td>12 may</td></tr>
+    </table>
+  </div>
+
+  <script>
+    (async function () {
+      const params = new URLSearchParams(location.search);
+      if (params.get('ancho')) document.getElementById('col').style.setProperty('--ancho', params.get('ancho') + 'px');
+
+      // Misma huella que content.js: SHA-256 hex de org + '|' + email
+      const org = 'espe.edu.ec';
+      const bytes = await crypto.subtle.digest('SHA-256',
+        new TextEncoder().encode(org + '|soporte-ti@espe-edu-ec.verificacion-cuenta.com'));
+      const huellaEngano = Array.from(new Uint8Array(bytes), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+
+      const IA = {
+        'soporte-ti@espe-edu-ec.verificacion-cuenta.com': {
+          estado: 'listo', motor: 'IA de Chrome', veredicto: 'phishing', confianza: 92,
+          suplanta_a: 'la Unidad de TI de la ESPE',
+          razones: ['El texto imita un aviso institucional pero solicita la contraseña.',
+                    'El enlace lleva a un dominio que no es espe.edu.ec.'],
+          recomendacion: 'No abras enlaces ni adjuntos, no ingreses tu contraseña y reporta el mensaje a la comunidad.'
+        },
+        'encuestas@forms-academicos.net': {
+          estado: 'listo', motor: 'IA de Chrome', veredicto: 'sospechoso', confianza: 55,
+          suplanta_a: '', razones: ['Remitente externo con enlace a una dirección IP.'],
+          recomendacion: 'Verifica con la institución antes de responder.'
+        }
+      };
+      const IA_SEGURA = { estado: 'listo', motor: 'IA de Chrome', veredicto: 'seguro', confianza: 90,
+        suplanta_a: '', razones: [], recomendacion: '' };
+
+      const almacen = {};
+      window.__almacen = almacen;
+      window.chrome = {
+        runtime: {
+          id: 'preview',
+          lastError: undefined,
+          sendMessage: function (msg, cb) {
+            let r = { ok: false };
+            if (msg.tipo === 'analizar-ia') {
+              const modo = params.get('ia');
+              if (modo === 'pendiente') return; // nunca responde: se queda "Revisando con IA local…"
+              r = modo === 'error'
+                ? { estado: 'error', error: 'Ollama no está abierto en este equipo.' }
+                : (IA[msg.datos.email] || IA_SEGURA);
+            } else if (msg.tipo === 'comunidad-consultar' || msg.tipo === 'comunidad-reportar') {
+              // Solo el caso rojo tiene 1 reporte; con 1 en todos, el ámbar y el verde subirían de nivel
+              const uno = msg.remitente.indexOf('verificacion-cuenta.com') > -1;
+              const conf = msg.remitente.indexOf('verificacion-notas.com') > -1; // "Engaño confirmado"
+              r = conf ? { ok: true, reportes: 3, umbral: 2, confirmado: true }
+                       : { ok: true, reportes: uno ? 1 : 0, umbral: 2, confirmado: false };
+            } else if (msg.tipo === 'comunidad-confirmados') {
+              r = { ok: true, huellas: [huellaEngano] };
+            } else if (String(msg.tipo).indexOf('comunidad-') === 0) {
+              r = { ok: true };
+            }
+            setTimeout(function () { cb(r); }, 150);
+          }
+        },
+        storage: {
+          local: {
+            get: function (claves, cb) {
+              const lista = typeof claves === 'string' ? [claves] : Array.isArray(claves) ? claves : Object.keys(claves || {});
+              const salida = {};
+              lista.forEach(function (k) { if (k in almacen) salida[k] = almacen[k]; });
+              setTimeout(function () { cb(salida); }, 0);
+            },
+            set: function (obj, cb) { Object.assign(almacen, obj); if (cb) setTimeout(cb, 0); }
+          },
+          onChanged: { addListener: function () {} }
+        }
+      };
+
+      ['analyzer.js', 'content.js'].reduce(function (previa, src) {
+        return previa.then(function () {
+          return new Promise(function (ok, fallo) {
+            const s = document.createElement('script');
+            s.src = src; s.onload = ok; s.onerror = fallo;
+            document.body.appendChild(s);
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        if (params.get('prueba') === '1') ejecutarPruebas();
+      });
+
+      // ?prueba=1: interactúa con la interfaz y escribe PASS/FAIL en <pre id="resultado">
+      async function ejecutarPruebas() {
+        const salida = document.createElement('pre');
+        salida.id = 'resultado';
+        document.body.appendChild(salida);
+        let fallos = 0;
+        const check = function (nombre, ok, extra) {
+          if (!ok) fallos++;
+          salida.textContent += (ok ? 'PASS ' : 'FAIL ') + nombre + (ok || !extra ? '' : ' -> ' + extra) + '\n';
+        };
+        const esperar = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+        const $ = function (sel) { return document.querySelector(sel); };
+        const chipDe = function (id) { return $('.adn[data-message-id="' + id + '"]').parentNode.querySelector('.adn[data-message-id="' + id + '"]').querySelector('.spyfox-chip'); };
+        const tecla = function (code, destino) {
+          (destino || document.activeElement || document).dispatchEvent(
+            new KeyboardEvent('keydown', { code: code, key: code, bubbles: true, cancelable: true }));
+        };
+        const abiertos = [];
+        const abrirOriginal = window.open;
+        window.open = function () { abiertos.push(Array.prototype.slice.call(arguments)); return null; };
+        try {
+          await esperar(1200); // reglas + IA simulada (150 ms) + escaneo
+          const chips = Array.from(document.querySelectorAll('.spyfox-chip'));
+          check('hay un chip por mensaje (6)', chips.length === 6, String(chips.length));
+          check('chips en cabecera justo tras span.gD (5)',
+            document.querySelectorAll('.cab > .gD + .spyfox-chip').length === 5);
+          check('mensaje sin ancla usa tira de respaldo (1)', document.querySelectorAll('.spyfox-tira .spyfox-chip').length === 1);
+          const tira = $('.spyfox-tira');
+          check('tira de ~36px de alto', !!tira && Math.abs(tira.getBoundingClientRect().height - 36) <= 1,
+            tira && String(tira.getBoundingClientRect().height));
+          const antes = Array.from(document.querySelectorAll('.a3s')).filter(function (b) {
+            const p = b.previousElementSibling;
+            return p && /spyfox/.test(p.className) && !p.classList.contains('spyfox-tira');
+          });
+          check('nada insertado antes del cuerpo (salvo la tira)', antes.length === 0);
+          check('no queda ningún banner', !$('.spyfox-banner'));
+          const rojo = chipDe('msg-rojo'), ambar = chipDe('msg-ambar'), verde = chipDe('msg-verde'), conf = chipDe('msg-hilo-2');
+          check('chip rojo "Posible engaño · N"', /^Posible engaño · \d+$/.test(rojo.textContent), rojo.textContent);
+          check('chip ámbar "Revisar · N"', /^Revisar · \d+$/.test(ambar.textContent), ambar.textContent);
+          check('chip verde "Confiable"', verde.textContent === 'Confiable', verde.textContent);
+          check('chip confirmado "Engaño confirmado"', conf.textContent === 'Engaño confirmado', conf.textContent);
+          check('chip es <button> con aria-haspopup=dialog y aria-expanded',
+            rojo.tagName === 'BUTTON' && rojo.getAttribute('aria-haspopup') === 'dialog' && verde.getAttribute('aria-expanded') === 'false' && rojo.hasAttribute('aria-expanded'));
+          check('nombre accesible con nivel y puntaje', /posible engaño.*puntaje \d+ de 100/.test(rojo.getAttribute('aria-label')),
+            rojo.getAttribute('aria-label'));
+          check('chip lleva icono SVG', !!rojo.querySelector('svg'));
+
+          // Resumen automático (escena D)
+          let res = $('.spyfox-resumen');
+          check('resumen rojo abierto al cargar (alertdialog)', !!res && res.getAttribute('role') === 'alertdialog' &&
+            res.dataset.spyfoxClave === 'msg-rojo');
+          check('resumen con 3 motivos principales', !!res && res.querySelectorAll('.spyfox-principales li').length === 3);
+          check('resumen con 3 botones', !!res && res.querySelectorAll('.spyfox-boton').length === 3);
+          check('chip rojo aria-expanded=true con resumen', rojo.getAttribute('aria-expanded') === 'true');
+          check('resumen guardado en spyfoxResumenVisto', (window.__almacen.spyfoxResumenVisto || []).indexOf('msg-rojo') > -1);
+          check('el resumen no empuja el cuerpo (position fixed)', getComputedStyle(res).position === 'fixed');
+          res.querySelector('[data-spyfox-accion="detalle"]').click();
+          await esperar(50);
+          let panel = $('.spyfox-panel');
+          check('"Ver detalle" cambia al panel (dialog)', !!panel && !$('.spyfox-resumen') && panel.getAttribute('role') === 'dialog' &&
+            !!panel.getAttribute('aria-labelledby') && !!document.getElementById(panel.getAttribute('aria-labelledby')));
+          check('foco dentro del panel', panel.contains(document.activeElement));
+          check('panel de ancho <= 420px', panel.getBoundingClientRect().width <= 420.5, String(panel.getBoundingClientRect().width));
+          check('panel anclado bajo el chip', Math.abs(panel.getBoundingClientRect().left - Math.max(8, rojo.getBoundingClientRect().left)) <= 2 &&
+            panel.getBoundingClientRect().top >= rojo.getBoundingClientRect().bottom - 1);
+          check('panel con motivos, IA, comunidad y botones', panel.querySelectorAll('.spyfox-razones li').length >= 3 &&
+            !!panel.querySelector('.spyfox-ia') && !!panel.querySelector('.spyfox-comunidad') &&
+            !!panel.querySelector('[data-spyfox-accion="reportar"]') && !!panel.querySelector('[data-spyfox-accion="cerrar"]'));
+          tecla('Escape');
+          await esperar(50);
+          check('Esc cierra el panel y devuelve el foco al chip', !$('.spyfox-panel') && document.activeElement === rojo &&
+            rojo.getAttribute('aria-expanded') === 'false');
+
+          // El resumen de msg-rojo no vuelve; el del segundo rojo (hilo) aparece solo, una vez
+          await esperar(900);
+          res = $('.spyfox-resumen');
+          check('no se repite el resumen del mismo correo', !document.querySelector('.spyfox-resumen[data-spyfox-clave="msg-rojo"]'));
+          check('el segundo correo rojo abre su propio resumen (confirmado)', !!res && res.dataset.spyfoxClave === 'msg-hilo-2' &&
+            /Tu organización confirmó/.test(res.textContent), res && res.dataset.spyfoxClave);
+          res.querySelector('[data-spyfox-accion="cerrar"]').click();
+          await esperar(900);
+          check('"Entendido" cierra y no vuelve a abrirse', !$('.spyfox-resumen') && conf.getAttribute('aria-expanded') === 'false');
+
+          // Panel por clic en chip, clic fuera y "Cerrar"
+          verde.click();
+          await esperar(50);
+          check('clic en chip verde abre panel', !!$('.spyfox-panel') && verde.getAttribute('aria-expanded') === 'true');
+          document.body.click();
+          await esperar(50);
+          check('clic fuera cierra el panel', !$('.spyfox-panel') && verde.getAttribute('aria-expanded') === 'false');
+          ambar.click();
+          await esperar(50);
+          check('chip ámbar abre panel', !!$('.spyfox-panel'));
+          $('.spyfox-panel [data-spyfox-accion="cerrar"]').click();
+          await esperar(50);
+          check('"Cerrar" cierra y devuelve foco al chip', !$('.spyfox-panel') && document.activeElement === ambar);
+          rojo.click();
+          await esperar(50);
+          const nodoPanel = $('.spyfox-panel');
+          window.scrollBy(0, 0);
+          check('un solo superpuesto abierto', document.querySelectorAll('.spyfox-ov').length === 1);
+          rojo.click();
+          await esperar(50);
+          check('segundo clic en el chip cierra el panel', !$('.spyfox-panel') && !!nodoPanel);
+
+          // Enlaces (escena F)
+          const enlace = $('#enlace-rojo');
+          const ev = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+          enlace.dispatchEvent(ev);
+          await esperar(50);
+          let dlg = $('.spyfox-modal');
+          check('clic en enlace rojo se intercepta', ev.defaultPrevented && !!dlg && dlg.getAttribute('role') === 'alertdialog');
+          check('título con host real', !!dlg && /lleva a verificacion-cuenta\.com, no a espe\.edu\.ec/.test(dlg.textContent), dlg && dlg.querySelector('.spyfox-titulo').textContent);
+          check('filas Texto mostrado / Destino real', !!dlg && /Texto mostrado/.test(dlg.textContent) && /Destino real/.test(dlg.textContent) &&
+            /www\.espe\.edu\.ec\/verificar/.test(dlg.textContent) && /http:\/\/verificacion-cuenta\.com\/espe\/login/.test(dlg.querySelector('.spyfox-destino').textContent));
+          check('foco inicial en "Volver al correo"', document.activeElement && document.activeElement.textContent === 'Volver al correo');
+          tecla('Escape');
+          await esperar(50);
+          check('Esc cierra el aviso y devuelve el foco al enlace', !$('.spyfox-modal') && document.activeElement === enlace);
+          enlace.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }));
+          await esperar(50);
+          check('clic central (auxclick) también se intercepta', !!$('.spyfox-modal'));
+          $('.spyfox-boton-ocultar').click();
+          check('"Abrir de todos modos" abre el href original con noopener', abiertos.length === 1 &&
+            abiertos[0][0] === 'http://verificacion-cuenta.com/espe/login' && abiertos[0][1] === '_blank' && abiertos[0][2] === 'noopener', JSON.stringify(abiertos));
+          check('aviso cerrado tras abrir', !$('.spyfox-modal'));
+          enlace.focus();
+          tecla('Enter', enlace);
+          await esperar(50);
+          check('Enter sobre el enlace abre el aviso', !!$('.spyfox-modal'));
+          $('.spyfox-boton-reportar').click();
+          await esperar(50);
+          check('"Volver al correo" cierra sin abrir nada', !$('.spyfox-modal') && abiertos.length === 1);
+          const hilo = $('#enlace-hilo');
+          hilo.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          await esperar(50);
+          dlg = $('.spyfox-modal');
+          check('enlace envuelto en google.com/url muestra el destino real', !!dlg && /lleva a verificacion-notas\.com, no a espe\.edu\.ec/.test(dlg.textContent),
+            dlg && dlg.querySelector('.spyfox-titulo').textContent);
+          tecla('Escape');
+          await esperar(50);
+          // Este oyente (fase de burbuja) evita navegar de verdad al comprobar un enlace NO rojo
+          let llegoAlDocumento = false;
+          document.addEventListener('click', function (e) {
+            if (e.target.closest('a')) { llegoAlDocumento = true; e.preventDefault(); }
+          }, { once: true });
+          $('#enlace-ambar').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          check('enlaces de correos NO rojos no se interceptan', llegoAlDocumento && !$('.spyfox-modal'));
+
+          // Re-inyección tras re-render de la cabecera
+          const cab = $('.adn[data-message-id="msg-verde"] .cab');
+          verde.remove();
+          cab.appendChild(document.createElement('i'));
+          await esperar(900);
+          check('chip repuesto tras re-render (sin duplicar)', document.querySelectorAll('.adn[data-message-id="msg-verde"] .spyfox-chip').length === 1);
+        } catch (e) {
+          check('sin excepciones', false, String(e && e.stack || e));
+        }
+        window.open = abrirOriginal;
+        salida.textContent += 'RESUMEN ' + (fallos ? 'FAIL (' + fallos + ')' : 'PASS') + '\n';
+        salida.dataset.listo = '1';
+      }
+    })();
+  </script>
+</body>
+</html>

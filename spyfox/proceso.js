@@ -80,15 +80,16 @@
 
   // ===== Textos ==============================================================
 
-  // Las 7 reglas: nombre corto en la tarjeta; la pregunta completa al pasar el mouse
+  // Las 8 reglas: nombre corto en la tarjeta; la pregunta completa al pasar el mouse
   const REGLAS = [
-    { id: 'NOMBRE_ESPE', icono: 'badge', nombre: 'Nombre falso de ESPE', pregunta: '¿El nombre dice ESPE, pero el correo no es @espe.edu.ec?' },
-    { id: 'DOMINIO_PARECIDO', icono: 'copy', nombre: 'Dominio imitado', pregunta: '¿El remitente o un enlace usan un dominio que imita a espe.edu.ec?' },
+    { id: 'NOMBRE_ESPE', icono: 'badge', nombre: 'Nombre falso de tu organización', pregunta: '¿El nombre dice ser de tu organización, pero el correo no es de su dominio oficial?' },
+    { id: 'DOMINIO_PARECIDO', icono: 'copy', nombre: 'Dominio imitado', pregunta: '¿El remitente o un enlace usan un dominio que imita al de tu organización?' },
     { id: 'ENLACE_ENGANOSO', icono: 'shuffle', nombre: 'Enlace engañoso', pregunta: '¿Algún enlace muestra una dirección y lleva a otra?' },
     { id: 'ACORTADOR_O_IP', icono: 'scissors', nombre: 'Enlace oculto', pregunta: '¿Hay enlaces acortados (bit.ly...) o con dirección numérica?' },
     { id: 'URGENCIA', icono: 'clock', nombre: 'Urgencia o amenaza', pregunta: '¿Te presiona con urgencia o amenazas?' },
     { id: 'DATOS_SENSIBLES', icono: 'key', nombre: 'Pide clave o dinero', pregunta: '¿Pide contraseña, dinero o datos personales?' },
-    { id: 'REPORTADO', icono: 'flag', nombre: 'Ya reportado', pregunta: '¿Ya habías reportado a este remitente?' }
+    { id: 'REPORTADO', icono: 'flag', nombre: 'Ya reportado', pregunta: '¿Ya habías reportado a este remitente?' },
+    { id: 'COMUNIDAD', ids: ['COMUNIDAD_CONFIRMADO', 'COMUNIDAD_PENDIENTE'], icono: 'flag', nombre: 'Reportado por la comunidad', pregunta: '¿Otros miembros de tu organización reportaron a este remitente?' }
   ];
 
   // Las 5 etapas del riel superior
@@ -242,7 +243,7 @@
           el('div', { class: 'nombre', texto: d.nombre || '(sin nombre)' }),
           el('div', { class: 'real' }, [
             el('span', { class: 'mono', texto: d.email }),
-            d.oficial ? chip('Oficial ESPE', 'verde', 'check') : chip('No es de la ESPE', 'rojo', 'alert')
+            d.oficial ? chip('Dominio oficial', 'verde', 'check') : chip('No es de tu organización', 'rojo', 'alert')
           ])
         ])
       ]),
@@ -257,7 +258,7 @@
     ]));
   }
 
-  // ===== Paso 2: las 7 señales ==============================================
+  // ===== Paso 2: las 8 señales ==============================================
 
   async function animarReglas(p, mia) {
     const tarjetas = REGLAS.map(function (r) {
@@ -282,7 +283,7 @@
       marca.replaceChildren(el('span', { class: 'girando' }));
       if (!(await espera(420, mia))) return false;
 
-      const encontradas = p.reglas.reasons.filter(function (x) { return x.regla === REGLAS[i].id; });
+      const encontradas = p.reglas.reasons.filter(function (x) { return (REGLAS[i].ids || [REGLAS[i].id]).includes(x.regla); });
       if (encontradas.length) {
         const puntos = encontradas.reduce(function (s, x) { return s + x.puntos; }, 0);
         suma += puntos;
@@ -515,7 +516,7 @@
     const conIA = p.ia.estado === 'listo';
     const nivel = p.final.level;
 
-    marcar(5, 'listo', 'Aviso mostrado en Gmail');
+    marcar(5, 'listo', 'Chip mostrado en Gmail');
     estadoGeneral('Análisis terminado', 'listo');
     contenido(5, [
       el('div', { class: 'decision' }, [

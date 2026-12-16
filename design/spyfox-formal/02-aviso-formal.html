@@ -1,0 +1,95 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>SpyFox formal · Aviso formal tipo informe</title><meta name="viewport" content="width=1440"><style>*{box-sizing:border-box;margin:0}
+:root{--font:"Google Sans",Roboto,"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--logo-check:#fff}
+body{font-family:var(--font);color:var(--ink);background:var(--bg);width:1440px;min-height:1000px;padding:16px 20px;font-size:14px;line-height:1.45}
+.ab-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.ab-h h1{font-size:18px}.ab-h p{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:600px 380px 380px;gap:20px;align-items:start}
+.colA{display:grid;gap:12px}.colB{grid-column:2/4;display:grid;grid-template-columns:380px 380px;gap:20px;align-items:start}.colB .legend{grid-column:1/3}
+.ic{width:18px;height:18px;flex:none;fill:currentColor}.ic.big{width:28px;height:28px}.ic.s{width:15px;height:15px}.ic.logo{width:26px;height:26px}
+.red{--sv:var(--red);--svbg:var(--redbg)}.amb{--sv:var(--amb);--svbg:var(--ambbg)}.grn{--sv:var(--grn);--svbg:var(--grnbg)}
+mark.dom{background:var(--redbg);color:var(--red);font-weight:700;padding:0 2px;border-bottom:2px solid var(--red)}
+button{font:inherit;cursor:pointer}
+.btn{min-height:36px;padding:0 14px;border-radius:var(--r);font-weight:600;font-size:14px;border:1px solid var(--brand)}
+.btn.pri{background:var(--brand);color:#fff}.btn.sec{background:#fff;color:var(--brand)}.btn.sm{min-height:30px;font-size:13px;padding:0 10px}
+.btn:hover{filter:brightness(.92)}
+:focus-visible,.focus{outline:3px solid var(--focus);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.stat{font-size:13px;color:var(--muted);margin-top:8px}.sig{font-size:12px;color:var(--muted);margin-top:4px}
+.comm{display:flex;gap:8px;align-items:center;font-size:13px}
+.verd{margin:4px 0}.bul{padding-left:18px;margin:4px 0;font-size:14px}.todo{margin-top:8px}
+.tag{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);padding:0 6px;border-radius:2px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.checks{list-style:none;padding:0}.checks li{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:start;padding:5px 0}.checks .ic{color:var(--sv);width:16px;height:16px;margin-top:2px}
+.pts{font-variant-numeric:tabular-nums;color:var(--sv)}
+.sh{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-bottom:8px}
+.popup{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:610px}
+.ph{padding:14px 16px;display:grid;gap:12px}.brand{display:flex;gap:10px;align-items:center}.brand b{display:block;font-size:16px}.brand span{font-size:12px;color:var(--muted)}
+.logo{color:var(--brand)}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cnt dt{font-size:12px;color:var(--muted)}.cnt dd{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px}.tabs button{background:none;border:0;padding:10px 10px;font-size:13px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+.pb{padding:14px 16px}
+.hist{list-style:none;padding:0}.hist li{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.hist li:first-child{border-top:0;padding-top:2px}
+.pill{display:inline-flex;gap:5px;align-items:center;height:24px;padding:0 8px;border-radius:var(--r);font-size:12px;font-weight:700;color:var(--sv);background:var(--svbg);border:1px solid var(--sv);width:max-content}.pill .ic{width:14px;height:14px}
+.sj{font-weight:600;font-size:14px}.sd{font-size:12.5px;color:var(--muted);word-break:break-all}.mt{font-size:12px;color:var(--muted);margin-top:2px}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.kv div:first-child{border-top:0}.kv dd{font-weight:700;font-variant-numeric:tabular-nums}
+.impact{margin:12px 0 18px;padding:10px 12px;border-left:4px solid var(--brand);background:var(--bg2)}
+.empty{font-size:13px;color:var(--muted)}
+.inbox ul{list-style:none;padding:0;border:1px solid var(--line);background:#fff;border-radius:var(--r);overflow:hidden}
+.row{display:grid;grid-template-columns:130px 1fr 50px;gap:12px;padding:8px 12px;font-size:13.5px;align-items:center;border-top:1px solid #e8eaed;white-space:nowrap}.row:first-child{border-top:0}
+.row>*{overflow:hidden;text-overflow:ellipsis}.row time{text-align:right;font-size:12px;color:var(--muted)}.sn{color:var(--muted)}
+.row.dim{background:#f1f3f4;color:#444}.row.dim b{font-weight:600}
+.chip{display:inline-flex;gap:4px;align-items:center;height:20px;padding:0 7px;margin-right:8px;border-radius:var(--r);background:var(--red);color:#fff;font-size:11.5px;font-weight:700;vertical-align:middle}.chip .ic{width:12px;height:12px}
+.legend{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.lg{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:16px;font-size:12px}.lg h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 3px}.lg h4:first-child{margin-top:0}
+.sw{list-style:none;padding:0;display:grid;gap:3px}.sw li{display:flex;gap:6px;align-items:center}.sw i{width:14px;height:14px;border:1px solid #0003;border-radius:2px;flex:none}
+code,.code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px}.states{padding-left:14px;display:grid;gap:3px}
+@media (prefers-reduced-motion:no-preference){.btn{transition:filter .15s}}:root{--ink:#1f2933;--muted:#4b5563;--line:#d0d5dd;--surface:#fff;--bg:#eef0f2;--bg2:#f6f6f6;--red:#9f1d12;--redbg:#fff;--amb:#7a4300;--ambbg:#fff;--grn:#0f5c37;--grnbg:#fff;--brand:#111827;--focus:#0b57d0;--r:2px}
+.bn{background:#fff;border:1px solid #111827;border-top:4px solid #111827;padding:18px 22px}
+.bn .eyebrow{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;justify-content:space-between}
+.bn h2{font-size:22px;margin:6px 0 2px;font-weight:700}
+.verdict{display:flex;gap:10px;align-items:flex-start;padding:10px 0;margin:8px 0 4px;border-top:1px solid #111827;border-bottom:1px solid #111827;font-size:15px}.verdict .ic{color:var(--sv);margin-top:1px;width:22px;height:22px}.verdict strong{color:var(--sv)}
+.bn ol{list-style:none;padding:0;counter-reset:s}.bn ol>li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bn ol>li:last-child{border-bottom:0}.bn ol>li::before{content:counter(s) ".";font-weight:700;color:var(--muted)}
+.bn h3{font-size:14px;font-weight:700;margin-bottom:4px}
+.bn dl.snd{display:grid;grid-template-columns:130px 1fr;gap:3px 8px}.snd dt{color:var(--muted);font-size:13px}.snd dd{font-size:14px}.snd .em{font-weight:700;font-size:15px;word-break:break-all}
+.checks li{border-bottom:1px dotted #9aa1ab;padding:4px 0}.checks .ic{display:none}.checks li{grid-template-columns:1fr auto}.pts{color:var(--ink);font-weight:700}
+.bn .tag{border-radius:0}.bn .btn{border-width:1.5px}.bn .btn.pri{background:#111827}
+.mini{padding:10px 22px;border-top-width:4px}.mini .hd{display:flex;gap:10px;align-items:center;justify-content:space-between}.mini .hd .ic{display:none}
+.mini .ht{display:flex;gap:10px;align-items:baseline;flex:1}.mini h2{margin:0;font-size:17px;color:var(--sv)}.mini .lv{font-size:12px;font-weight:700;letter-spacing:.06em}
+.mini.amb h2::before{content:"▲ "}.mini.grn h2::before{content:"● "}
+.mini .sc span,.mini .sc small{font-size:12px;color:var(--muted)}.mini .sc b{font-size:18px}.mini .mb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;font-size:13px;color:var(--muted)}
+.popup{border-color:#111827;border-top:4px solid #111827}.pill{background:#fff;border-width:1.5px}
+.hist li{grid-template-columns:96px 1fr}.cnt{border:1px solid var(--line);padding:8px}.cnt dd{font-size:18px}
+.tabs button{text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+.impact{background:#f6f6f6;border-left:3px solid #111827}.legend{border-color:#111827}
+.legend .sw{grid-template-columns:1fr 1fr}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-red" viewBox="0 0 24 24"><path d="M8 2h8l6 6v8l-6 6H8l-6-6V8z" fill="currentColor"/><path d="M12 7v6M12 16v2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-amb" viewBox="0 0 24 24"><path d="M12 2.5 22.5 21h-21z" fill="currentColor"/><path d="M12 9v6M12 17.5v1.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="var(--logo-check,#fff)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<header class="ab-h"><h1>2. Aviso formal tipo informe</h1><p>Compromiso: lectura muy ordenada y de aspecto documental, pero ocupa más altura y el semáforo pierde protagonismo visual.</p></header>
+<main class="grid"><div class="colA"><h2 class="sh">Aviso dentro del correo · estado rojo (ancho 600px)</h2><article class="bn red" aria-labelledby="t2"><div class="eyebrow"><span>Aviso de seguridad · SpyFox</span><span>Correo recibido 12 may 2025, 09:14</span></div>
+<h2 id="t2">Posible correo falso</h2>
+<p class="verdict"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-red"/></svg><span><strong>Nivel de riesgo: ALTO (82 de 100).</strong> Este mensaje presenta indicadores de suplantación de identidad. Se recomienda no interactuar con el mensaje.</span></p>
+<ol><li><div><h3>Remitente</h3><dl class="snd"><dt>Remitente real</dt><dd class="em">soporte-ti@espe-edu-ec.<mark class="dom">verificacion-cuenta.com</mark></dd><dt>Nombre mostrado</dt><dd>Soporte TI ESPE</dd></dl></div></li>
+<li><div><h3>Indicadores detectados</h3><ul class="checks"><li><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span>El dominio del remitente no pertenece a espe.edu.ec</span><b class="pts">+35</b></li><li><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span>El nombre mostrado suplanta a una dependencia institucional</span><b class="pts">+20</b></li><li><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span>El enlace apunta a un destino distinto al texto visible</span><b class="pts">+15</b></li><li><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-x"/></svg><span>Lenguaje de urgencia: «su cuenta será suspendida en 24 horas»</span><b class="pts">+12</b></li></ul></div></li>
+<li><div><h3>Análisis de IA <span class="tag">local</span></h3>
+<p class="verd"><strong>Veredicto: phishing probable</strong> · confianza alta</p>
+<ul class="bul"><li>El texto imita un aviso de la Unidad de TI pero solicita credenciales institucionales.</li><li>El dominio fue registrado hace menos de 30 días y no coincide con espe.edu.ec.</li></ul>
+<p class="todo"><strong>Qué hacer:</strong> no abras enlaces ni adjuntos, no ingreses tu contraseña y reporta el mensaje al equipo de TI.</p></div></li>
+<li><div><h3>Comunidad</h3><p class="comm"><svg class="ic s" aria-hidden="true"><use href="#i-shield"/></svg>Reportado por 1 miembro de tu organización, pendiente de confirmación.</p></div></li></ol><div class="foot"><div class="btns"><button class="btn pri">Reportar a la comunidad</button><button class="btn sec">Ocultar aviso</button></div><p class="stat" role="status">Aún no has reportado este correo.</p><p class="sig">SpyFox · el contenido no sale de este equipo</p></div></article><h2 class="sh">Variantes compactas · amarillo y verde</h2><section class="bn d2 amb mini" aria-label="Revisa con cuidado"><div class="hd"><svg class="ic big" aria-hidden="true" focusable="false"><use href="#i-amb"/></svg><div class="ht"><h2>Revisa con cuidado</h2><p class="lv">Nivel de riesgo: MEDIO</p></div><div class="sc"><span>Riesgo</span><b>46</b><small>/100</small></div></div><div class="mb"><p>Remitente externo con enlace acortado; verifica antes de responder.</p><button class="btn sec sm" aria-expanded="false">Ver detalle</button></div></section><section class="bn d2 grn mini" aria-label="Correo confiable"><div class="hd"><svg class="ic big" aria-hidden="true" focusable="false"><use href="#i-ok"/></svg><div class="ht"><h2>Correo confiable</h2><p class="lv">Nivel de riesgo: BAJO</p></div><div class="sc"><span>Riesgo</span><b>8</b><small>/100</small></div></div><div class="mb"><p>Remitente verificado de espe.edu.ec; sin indicadores de riesgo.</p><button class="btn sec sm" aria-expanded="false">Ver detalle</button></div></section><section class="inbox" aria-label="Bandeja de entrada"><h3 class="sh">Bandeja de entrada (Gmail)</h3><ul>
+<li class="row"><span class="from">Registro ESPE</span><span class="sub"><b>Calendario académico 2025-II publicado</b> <span class="sn">— Estimados estudiantes, se publicó…</span></span><time>11 may</time></li>
+<li class="row dim"><span class="from">Soporte TI ESPE</span><span class="sub"><span class="chip"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-red"/></svg>Engaño</span><b>Verificación obligatoria de su cuenta</b> <span class="sn">— Su cuenta será suspendida…</span></span><time>12 may</time></li></ul></section></div>
+<div class="colB"><section class="popup" aria-label="Popup, pestaña Historial"><header class="ph"><div class="brand"><svg class="ic logo" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><div><b>SpyFox</b><span>espe.edu.ec</span></div></div><dl class="cnt"><div><dt>Analizados</dt><dd>128</dd></div><div><dt>Sospechosos</dt><dd>9</dd></div><div><dt>Reportados</dt><dd>3</dd></div></dl></header><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" aria-selected="true" tabindex="0">Historial</button><button role="tab" aria-selected="false" tabindex="-1">Reportados</button><button role="tab" aria-selected="false" tabindex="-1">Comunidad</button><button role="tab" aria-selected="false" tabindex="-1">Ajustes</button></div><div class="pb" role="tabpanel"><h3 class="sh">Últimos correos analizados</h3><ul class="hist">
+<li><span class="pill red"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-red"/></svg>Falso</span><div><p class="sj">Verificación obligatoria de su cuenta institucional</p><p class="sd">soporte-ti@espe-edu-ec.verificacion-cuenta.com</p><p class="mt">12 may · Riesgo 82 · IA: phishing probable</p></div></li>
+<li><span class="pill amb"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-amb"/></svg>Revisar</span><div><p class="sj">Encuesta de satisfacción estudiantil 2025</p><p class="sd">encuestas@forms-academicos.net</p><p class="mt">12 may · Riesgo 46 · IA: sospechoso</p></div></li>
+<li><span class="pill grn"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-ok"/></svg>Confiable</span><div><p class="sj">Calendario académico 2025-II publicado</p><p class="sd">registro@espe.edu.ec</p><p class="mt">11 may · Riesgo 8 · IA: sin hallazgos</p></div></li>
+<li><span class="pill grn"><svg class="ic " aria-hidden="true" focusable="false"><use href="#i-ok"/></svg>Confiable</span><div><p class="sj">Horario de tutorías de Cálculo Vectorial</p><p class="sd">dcexactas@espe.edu.ec</p><p class="mt">10 may · Riesgo 4 · IA: sin hallazgos</p></div></li></ul></div></section><section class="popup" aria-label="Popup, pestaña Comunidad"><header class="ph"><div class="brand"><svg class="ic logo" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg><div><b>SpyFox</b><span>espe.edu.ec</span></div></div><dl class="cnt"><div><dt>Analizados</dt><dd>128</dd></div><div><dt>Sospechosos</dt><dd>9</dd></div><div><dt>Reportados</dt><dd>3</dd></div></dl></header><div class="tabs" role="tablist" aria-label="Secciones"><button role="tab" aria-selected="false" tabindex="-1">Historial</button><button role="tab" aria-selected="false" tabindex="-1">Reportados</button><button role="tab" aria-selected="true" tabindex="0">Comunidad</button><button role="tab" aria-selected="false" tabindex="-1">Ajustes</button></div><div class="pb" role="tabpanel"><h3 class="sh">Tu organización · últimos 30 días</h3>
+<dl class="kv"><div><dt>Mis reportes</dt><dd>3</dd></div><div><dt>Confirmados</dt><dd>2</dd></div><div><dt>Ataques frenados</dt><dd>6</dd></div><div><dt>Cuentas etiquetadas como Engaño</dt><dd>4</dd></div><div><dt>Miembros</dt><dd>212</dd></div></dl>
+<p class="impact">Tus reportes protegieron a <b>14 compañeros</b>.</p>
+<h3 class="sh">Reportados por ti</h3><p class="empty">Aún no tienes reportes pendientes de confirmación.</p></div></section><section class="legend" aria-label="Tokens de diseño"><h3 class="sh">Tokens · Aviso formal</h3><div class="lg">
+<div><h4>Color</h4><ul class="sw"><li><i style="background:#111827"></i>Tinta / marca <code>#111827</code></li><li><i style="background:#4b5563"></i>Apagado <code>#4b5563</code></li><li><i style="background:#d0d5dd"></i>Regla <code>#d0d5dd</code></li><li><i style="background:#9f1d12"></i>Acento · Alto <code>#9f1d12</code></li><li><i style="background:#7a4300"></i>Acento · Medio <code>#7a4300</code></li><li><i style="background:#0f5c37"></i>Acento · Bajo <code>#0f5c37</code></li></ul></div>
+<div><h4>Tipografía</h4><p class="code">Sistema. 11.5 caps · 13 · 14 · 15 · 22. Numeración 1., 2., 3.</p><h4>Espaciado</h4><p class="code">4 · 6 · 10 · 18 · 22</p><h4>Radio</h4><p class="code">2px; regla superior 4px</p><h4>Foco</h4><button class="btn sec focus">Foco visible</button></div>
+<div><h4>Estados</h4><ul class="states"><li><b>Cargando:</b> Revisando con IA local…</li><li><b>IA no disponible:</b> Análisis de IA no disponible; se muestran solo las reglas.</li><li><b>Comunidad no disponible:</b> No se pudo consultar los reportes de tu organización.</li></ul></div></div></section></div></main></body></html>
