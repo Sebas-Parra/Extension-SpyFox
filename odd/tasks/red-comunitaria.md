@@ -19,8 +19,8 @@ Branch: `feat/red-comunitaria`. Code lives in `spyfox/`. Delivery strategy: ask-
 
 - T1 [S1, S4] analyzer.js org parameterization + community rule + test.html cases. Route: worker W1. Commit: 1eb5864
 - T2 [S2, S3, S8, S9] Supabase schema (`spyfox/supabase/schema.sql`), `spyfox/config.js`, background.js community client (hashing + RPC calls), manifest host permission. Route: worker W2. Commit: 7e8a36d, 20d9dcd
-- T3 [S1, S2, S5, S6, S7, S8] content.js (own account detection, query/report/impact, inbox tagging), popup Comunidad tab with KPIs, TICS removal. Route: after T1+T2. Commit: -
-- T4 [S9] README + manifest description, Supabase setup instructions, final checks. Route: inline. Commit: -
+- T3 [S1, S2, S5, S6, S7, S8] content.js (own account detection, query/report/impact, inbox tagging), popup Comunidad tab with KPIs, TICS removal. Route: after T1+T2. Commit: 832d2d5
+- T4 [S9] README + manifest description, Supabase setup instructions, final checks. Route: inline. Commit: 832d2d5 (manual Gmail check pending)
 
 ### Interfaces (shared contract between T1, T2, T3)
 
