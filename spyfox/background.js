@@ -16,6 +16,8 @@
  */
 'use strict';
 
+if (typeof importScripts === 'function') importScripts('config.js', 'comunidad.js');
+
 const OLLAMA_URL = 'http://localhost:11434';
 const CLAVE_AJUSTES = 'spyfoxIA';
 const AJUSTES_POR_DEFECTO = { activa: true, modelo: 'qwen2.5:3b' };
@@ -305,6 +307,12 @@ if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
       estadoIA()
         .then(responder)
         .catch(function (e) { responder({ ok: false, texto: 'Error al consultar la IA: ' + (e.message || e) }); });
+      return true;
+    }
+    if (typeof mensaje?.tipo === 'string' && mensaje.tipo.startsWith('comunidad-')) {
+      manejarComunidad(mensaje, self.SPYFOX_CONFIG)
+        .then(responder)
+        .catch(function (e) { responder({ ok: false, error: 'red', detalle: e.message || String(e) }); });
       return true;
     }
     return false;
